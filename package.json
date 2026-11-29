@@ -17,7 +17,8 @@
     "audit:security": "npm audit --audit-level=high",
     "art:check": "node scripts/generate-art.mjs --strict",
     "art:manifest": "node scripts/generate-art.mjs --write-manifest",
-    "art:generate": "node scripts/generate-art.mjs --generate"
+    "art:generate": "node scripts/generate-art.mjs --generate",
+    "art:launch-check": "node scripts/check-launch-art.mjs"
   },
   "devDependencies": {
     "@devvit/web": "0.15.4",
