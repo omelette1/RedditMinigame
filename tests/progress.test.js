@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyProfile, applyProgressAction, projectProfile, ProgressError } from "../public/progress.js";
-import { accountKey, getAccountProgress, updateAccountProgress, deleteAccountProgress, PROGRESS_TTL_SECONDS } from "../src/server/progress-service.js";
+import { accountKey, getAccountProgress, updateAccountProgress, deleteAccountProgress, PROGRESS_TTL_SECONDS, communitySummary } from "../src/server/progress-service.js";
 
 const DAY = "2026-11-22";
 const OTHER = "2026-11-23";
@@ -151,3 +151,5 @@ test("bounded 40-result archive retains first-play score and two dice per entry"
   assert.equal(Object.keys(p.firstByDay).length,40);
   assert.equal(view.first.rolls.length,2);
 });
+
+test("community totals count first result rows and expose no identities",()=>{const result=communitySummary({privateA:JSON.stringify({score:12,heroId:"warden",keptPromise:true}),privateB:JSON.stringify({score:4,heroId:"scribe",keptPromise:false})});assert.equal(result.total,2);assert.equal(result.made,1);assert.equal(result.notMade,1);assert.deepEqual(result.top,[{score:12,heroId:"warden"}]);assert.equal(JSON.stringify(result).includes("privateA"),false);});
