@@ -2,9 +2,11 @@
 // The caller NEVER supplies an identity, score, history, stat block or full run.
 import { getDispatch, HEROES, startRun, chooseRoute, scout, advanceToEncounter, getFinaleChoices, prepareRoll, resolvePendingRoll, continueAfterRoll } from "./story.js";
 
+import { beginExpedition, expeditionAction } from "./expedition.js";
+
 export const MAX_HISTORY = 40;
 export const PROFILE_SCHEMA = 1;
-const ACTIONS = new Set(["start", "route", "scout", "commit", "encounter", "finale", "roll", "continue", "restart"]);
+const ACTIONS = new Set(["start", "route", "scout", "commit", "encounter", "finale", "roll", "continue", "restart", "expedition-start", "expedition-choice", "survey", "passage"]);
 
 export function emptyProfile() {
   return { schema: PROFILE_SCHEMA, revision: 0, currentDay: null, run: null,
@@ -62,7 +64,21 @@ export function applyProgressAction(value, dayKey, action, trustedDie = undefine
   const d = getDispatch(dayKey);
   const current = p.run;
   try {
-    switch (action.type) {
+    if (action.type === "expedition-start") {
+      if (!simpleText(action.heroId) || !HEROES.some(h => h.id === action.heroId)) throw new ProgressError("Invalid character");
+      if (current && !current.finished) throw new ProgressError("Restart the current journey first");
+      p.run = beginExpedition(d, action.heroId);
+    } else if (current?.version === 4 && action.type !== "restart") {
+      p.run = expeditionAction(d, current, action, trustedDie);
+      if (p.run.finished && !current.finished) {
+        const e = p.run.ending;
+        const record = {dayKey, questId:d.id, questTitle:d.title, heroId:p.run.heroId, routeName:e.routeName,title:e.title,rank:e.rank,score:e.score,arrived:e.arrived,keptPromise:e.keptPromise,discovered:e.discovered,detour:e.detour,rolls:e.rolls};
+        if (!p.firstByDay[dayKey]) p.firstByDay[dayKey] = record;
+        p.history = [record,...p.history].slice(0,MAX_HISTORY);
+        p.totalCompleted++;
+        for (const stale of Object.keys(p.firstByDay).sort().reverse().slice(MAX_HISTORY)) delete p.firstByDay[stale];
+      }
+    } else switch (action.type) {
       case "start":
         if (!simpleText(action.heroId) || !HEROES.some((h) => h.id === action.heroId)) throw new ProgressError("Invalid character");
         if (current && current.phase !== "report") throw new ProgressError("Finish or restart the current journey first");
