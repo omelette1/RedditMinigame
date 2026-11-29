@@ -2,7 +2,7 @@
 
 ## v0.4 expedition preview
 
-The `v0.4-expedition` branch introduces a twelve-stage journey, class-exclusive actions, preparation, Health/Supplies/Knowledge/Trust thresholds, persistent setbacks, and a date-seeded illustrative survey map. Run `npm start` and open `http://localhost:8000/index.html`. Existing v0.3 chronicles remain saved; an older active run must be restarted to enter the new rules. The descriptions below document the legacy v0.3 engine, which remains in the repository for compatibility. The new edition still needs browser and on-Reddit playtesting.
+The `v0.4-expedition` branch introduces a twelve-stage journey, class-exclusive actions, preparation, Health/Supplies/Knowledge/Trust thresholds, persistent setbacks, and a date-seeded illustrative survey map. The original visual components (cover, role cards, map sidebar, dice panels, ending parchment and Chronicle cards) are reused. There are now 24 authored base quests and 8,064 modular daily editions (24 × 7 × 8 × 6), not 8,064 wholly original story arcs. Expanding the daily rotation changes which quest appears on a given date; older active runs must be restarted, while completed chronicles remain available. Run `npm start` and open `http://localhost:8000/index.html`. Existing chronicles remain saved; an older active run must be restarted to enter the new rules. The descriptions below document the legacy v0.3 engine, which remains in the repository for compatibility. The new edition still needs browser and on-Reddit playtesting.
 
 
 **An original branching daily fantasy expedition for Reddit Interactive Posts.**
