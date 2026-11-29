@@ -125,3 +125,8 @@ Use **Create always-playable Map demo post** once and submit that permanent link
 The current implementation has 24 authored quests, twelve expedition stages, three classes, route scouting, resource requirements, D20 skill checks, account-linked saves and anonymous daily community scores. Modular variations are not separate hand-written adventures. The expanded game has an explicit exit button, and sharing copies the result for the player to paste into comments.
 
 Before submission: verify post creation and moderator controls; run an expedition on desktop and mobile; exit and reopen midway; check account isolation with a second account; finish and compare the actual community ledger; test midnight rollover and the evergreen demo. Confirm the app listing and demo-post URL are accessible to judges. Follow the official hackathon rules for publication and access requirements.
+
+
+### Illustrated scene assets
+
+Optional local WebP paintings live in `public/art/<quest-id>/`. The renderer prefers `departure-<route-name-slug>.webp` for departures, `chapter-<stage>.webp` for story stages, and `ending-success.webp` or `ending-failure.webp` for the final chronicle. It falls back to `cover.webp` for that quest, then the original setting-specific SVG. The inline preview also uses the quest painting. Assets are bundled as static files, not generated or downloaded from external services during play. Install the separately supplied artwork pack at the repository root and commit its public/art files before deployment. The initial painted pack covers twelve quests and one additional railway route, not every stage or outcome.
