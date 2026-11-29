@@ -8,10 +8,12 @@
   <title>The Unreliable Map — A Daily Story Expedition</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./expedition-ui.js"></script>
+  <script type="module" src="./game-shell.js"></script>
 <link rel="stylesheet" href="./expedition.css">
 </head>
 <body>
   <div class="site">
+    <div id="expanded-controls" class="expanded-controls" hidden><span id="exit-status" role="status"></span><button type="button" id="exit-expedition" aria-label="Exit expedition and return to Reddit">× <span>Exit adventure</span></button></div>
     <header class="topbar">
       <div class="brand" aria-label="The Unreliable Map"><span class="brand-seal">U<span>/</span>M</span><span class="brand-name">THE CARTOGRAPHERS' OFFICE<small>THE UNRELIABLE MAP</small></span></div>
       <div class="top-right"><span class="today-label">TODAY'S DISPATCH</span><time id="today-date"></time><button type="button" class="help-link" id="history-open" disabled>MY CHRONICLE <span aria-hidden="true">▤</span></button><button type="button" class="help-link sound-toggle" id="sound-toggle" aria-pressed="false" title="Toggle optional game sound effects">SOUND OFF</button><button type="button" class="help-link" id="help-open">HOW TO PLAY <span aria-hidden="true">?</span></button></div>
