@@ -1,7 +1,7 @@
 import { createServer, getServerPort, reddit, context, redis } from "@devvit/web/server";
 import { pacificDayKey } from "../../public/story.js";
 import { ProgressError } from "../../public/progress.js";
-import { getAccountProgress, updateAccountProgress, deleteAccountProgress } from "./progress-service.js";
+import { getAccountProgress, updateAccountProgress, deleteAccountProgress, getCommunity, accountKey } from "./progress-service.js";
 
 function reply(response, status, body) {
   const payload = JSON.stringify(body);
@@ -34,6 +34,10 @@ const app = createServer(async (request, response) => {
   const path = request.url?.split("?")[0];
   const dayKey = pacificDayKey(); // Server time is authoritative.
   try {
+    if (path === "/api/community" && request.method === "GET") {
+      accountKey(context.userId);
+      return reply(response,200,{dayKey,...await getCommunity(redis,dayKey)});
+    }
     if (path === "/api/progress") {
       // Identity comes only from Reddit's authenticated request context. The
       // client NEVER sends an account name or user ID.
