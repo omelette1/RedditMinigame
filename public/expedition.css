@@ -23,3 +23,24 @@
 .today-post-link{display:inline-flex;align-items:center;text-decoration:none;margin:12px 12px 12px 0}
 @media(max-width:720px){.topbar{align-items:flex-start;gap:8px}.top-right{gap:6px;flex:1}.top-right .help-link{min-height:44px;margin-left:0;padding:6px}.brand-name{font-size:9px;letter-spacing:.04em}.brand-name small{font-size:9px;letter-spacing:.04em}.brand{gap:6px}.brand-seal{width:34px;height:34px}.screen{padding:22px 0 36px}.decision-button,.route-option,.outline-button,.ghost-button{min-height:44px}.decision-line{overflow-wrap:anywhere}.screen>.outline-button+.ghost-button{margin-left:0}.after-report{flex-wrap:wrap}.exp-resource-strip .exp-stat{min-width:0}.exp-stat-hint{overflow-wrap:anywhere}}
 @media(max-width:390px){.topbar{flex-wrap:wrap}.top-right{flex-basis:100%;justify-content:flex-start}.top-right .today-label{display:none}}
+
+/* Illustrated dispatches and motion: entirely decorative, never a rules input. */
+.illustrated-setting{position:relative;isolation:isolate;overflow:hidden;background:#172e31;display:flex;align-items:flex-end;justify-content:center}
+.illustrated-setting:before,.illustrated-setting:after{display:none}
+.quest-landscape{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.illustration-caption,.story-illustration>.illustration-caption{position:relative;z-index:2;display:block;width:100%;padding:18px 12px;background:linear-gradient(transparent,#102124e8);color:#f3dfb6;text-align:center;font:11px/1.5 var(--mono);letter-spacing:.09em}
+.cover-art.illustrated-setting{min-height:360px;border-radius:150px 150px 8px 8px}
+.story-illustration.illustrated-setting{min-height:460px;align-self:stretch}
+.ending-landscape{height:180px;max-width:480px;margin:20px auto 10px;border-radius:5px;border:1px solid #aa9770}
+.landsCape-glow{transform-box:fill-box;transform-origin:center}
+.landscape-glow{animation:lantern-breathe 8s ease-in-out infinite}
+.landscape-mist{animation:mist-drift 16s ease-in-out infinite alternate}
+@keyframes lantern-breathe{0%,100%{opacity:.6}50%{opacity:.82}}
+@keyframes mist-drift{from{transform:translateX(-12px)}to{transform:translateX(20px)}}
+.is-rolling svg{animation:cast-die .32s linear infinite;transform-origin:center}
+@keyframes cast-die{0%{transform:rotate(-15deg) scale(.92)}50%{transform:rotate(17deg) scale(1.04)}100%{transform:rotate(-15deg) scale(.92)}}
+.revealed-die svg{opacity:.46;position:absolute;top:50%;left:50%;transform:translate(-50%,-57%);pointer-events:none}
+.revealed-die .outcome-number{position:relative;z-index:1;animation:reveal-die .36s cubic-bezier(.2,.8,.3,1) both}
+@keyframes reveal-die{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+@media(max-width:720px){.cover-art.illustrated-setting{min-height:210px;height:250px;border-radius:70px 70px 6px 6px}.story-illustration.illustrated-setting{min-height:205px}.ending-landscape{height:135px}.illustration-caption{padding:10px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.landscape-glow,.landscape-mist,.is-rolling svg,.revealed-die .outcome-number{animation:none!important}}
