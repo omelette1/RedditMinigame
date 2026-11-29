@@ -3,9 +3,9 @@ import { HAZARDS, hazardFor } from "./hazards.js";
 import {epilogue,routeSurvey,hostileChance,dangerClamp} from "./field-rules.js";
 export const STAGES = ["Dispatch","Traveler","Preparation","Field map","Departure","First encounter","Consequences","Unexpected event","Crossroads","Crisis","Final decision","Chronicle"];
 export const CLASSES = {
- warden:{name:"Warden",ability:"Guard",description:"Protect travelers and endure dangerous crossings.",stats:{health:5,supplies:2,knowledge:0,trust:1}},
- scribe:{name:"Scribe",ability:"Interpret",description:"Decode evidence and reveal concealed routes.",stats:{health:4,supplies:2,knowledge:2,trust:0}},
- tinker:{name:"Tinker",ability:"Repair",description:"Repair equipment and construct shortcuts.",stats:{health:4,supplies:4,knowledge:0,trust:0}}
+ warden:{name:"Warden",ability:"Guard",description:"Endure dangerous encounters, defend companions and overcome physical obstacles.",stats:{health:5,supplies:2,knowledge:0,trust:1}},
+ scribe:{name:"Scribe",ability:"Interpret",description:"Interpret clues, expose deception and discover hidden passages.",stats:{health:4,supplies:2,knowledge:2,trust:0}},
+ tinker:{name:"Tinker",ability:"Repair",description:"Repair machinery, overcome mechanical obstacles and construct shortcuts.",stats:{health:4,supplies:4,knowledge:0,trust:0}}
 };
 const choice=(label,detail,effects={},requires={},roll=false,success="",failure="",flags={})=>({label,detail,effects,requires,roll,success,failure,flags});
 const clamp=n=>Math.max(0,Math.min(5,n));
@@ -49,7 +49,7 @@ function finish(d,r){
  return r;
 }
 function apply(d,r,c,success,roll){
- const effects=success?{...c.effects}:{health:r.version>=5&&r.step===8&&hardenedHazard(r)?-2:-1,...(c.effects.supplies<0?{supplies:c.effects.supplies}:{})};
+ const effects=success?{...c.effects}:{health:-failureHealthCost(r),...(c.effects.supplies<0?{supplies:c.effects.supplies}:{})};
  if(!success&&r.version>=5&&r.step===8&&hardenedHazard(r)){r.flags.lostDispatch=true;if(r.stats.supplies>0&&effects.supplies===undefined)effects.supplies=-1;}
  for(const [k,v] of Object.entries(effects)){if(k==="danger"){r.danger=dangerClamp((r.danger||1)+v);continue;}r.stats[k]=k==="trust"&&r.version>=6?Math.max(-5,Math.min(5,r.stats[k]+v)):clamp(r.stats[k]+v);}
  if(r.version>=6){if(!success)r.danger=dangerClamp(r.danger+1);if(success&&c.flags.delay)r.danger=dangerClamp(r.danger+1);if(success&&(c.flags.shortcut||c.flags.ready))r.danger=dangerClamp(r.danger-1);if(r.step===5&&c.label==="Travel carefully")r.danger=dangerClamp(r.danger-1);if(r.step===8&&success&&c.effects.supplies<0)r.danger=dangerClamp(r.danger-1);if(r.step===7&&c.label==="Rest and regroup")r.danger=dangerClamp(r.danger-1);if(r.stats.trust<=-2)r.flags.distrusted=true;else if(r.stats.trust>=0)r.flags.distrusted=false;}
@@ -61,6 +61,7 @@ function apply(d,r,c,success,roll){
  if(r.stats.health===0||r.step===11)return finish(d,r);
  r.step++;if(r.version>=6&&r.step===8){const hostile=r.threatRoll<=hostileChance(r);const preferred=r.routeThreats||[0,1,2,3,4];r.hazardIndex=hostile?preferred[(r.threatKind||0)%preferred.length]:5;}return r;
 }
+export function failureHealthCost(r){return (r.version>=5&&r.step===8&&hardenedHazard(r))||(r.version>=6&&r.danger===5)?2:1;}
 function hardenedHazard(r){return HAZARDS[r.hazardIndex]?.id!=="refuge";}
 export function preview(r,c){const modifier=(c.requires.hero===r.heroId?2:0)+(r.flags.ready?1:0)+(r.version>=6&&r.scoutedId===r.routeId&&r.step===8?1:0);return {modifier,dc:Math.min(18,(r.version>=5?12:10)+Math.floor(r.step/3)+(r.flags.delay?2:0)+(r.version>=5&&r.flags.lostDispatch?1:0)+(r.version>=6?Math.floor(((r.danger||1)-1)/2)+(r.stats.trust<=-2?1:0):0)),label:c.label};}
 export function expeditionAction(d,previous,a,die){
