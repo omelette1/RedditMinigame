@@ -74,7 +74,7 @@ export function applyProgressAction(value, dayKey, action, trustedDie = undefine
       if (p.run.finished && !current.finished) {
         const e = p.run.ending;
         const record = {rulesVersion:p.run.version,dayKey, questId:d.id, questTitle:d.title, heroId:p.run.heroId, routeName:e.routeName,title:e.title,rank:e.rank,score:e.score,arrived:e.arrived,keptPromise:e.keptPromise,discovered:e.discovered,detour:e.detour,rolls:e.rolls};
-        if (!p.firstByDay[dayKey]) p.firstByDay[dayKey] = record;
+        if (!p.firstByDay[dayKey] || (record.rulesVersion===5 && p.firstByDay[dayKey].rulesVersion!==5)) p.firstByDay[dayKey] = record;
         p.history = [record,...p.history].slice(0,MAX_HISTORY);
         p.totalCompleted++;
         for (const stale of Object.keys(p.firstByDay).sort().reverse().slice(MAX_HISTORY)) delete p.firstByDay[stale];
