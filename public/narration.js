@@ -44,7 +44,7 @@ export function narrateScene(d,r,scene){
  let text=scene.text, choices=scene.choices,title=scene.title;
  switch(r.step){
  case 3:
-  text=join("At the Cartographers’ Office, you accept the dispatch: "+d.promise,"Before you set out, the quartermaster offers one piece of equipment. Choose what you will carry.");
+  text=join("At the Cartographers’ Office, you accept the dispatch: "+d.promise,"The dispatch contains your instructions and route notes. Keep it safe. Before you leave, the quartermaster offers one piece of equipment.");
   choices=choices.map((c,i)=>customize(c,{success:["You eat a portion of the rations and set out rested.","You pack spare tools and provisions for the road.","You study a local survey, marking useful details in your notebook."][i]}));
   break;
  case 5:
@@ -63,11 +63,11 @@ export function narrateScene(d,r,scene){
   text=join(road,r.scoutedId===r.routeId?"The warning from your survey is on your mind as you approach the next stretch.":null,scene.text,pressure(r));
   break;
  case 9:
-  if(r.flags.lostDispatch){text=join("You reach cover and check your belongings. The dispatch, which identifies your mission and records the route, is missing. Without it, you cannot finish the task.",scene.text.split(" Without the dispatch")[0],pressure(r));}
-  else{text=join("You leave the last obstacle behind, still carrying the dispatch. "+crisis,r.flags.shortcut?"Your earlier discovery offers a concealed approach.": "You must choose how to reach the final stretch.",pressure(r));}
+  if(r.flags.lostDispatch){text=join("You reach cover and check your belongings. The dispatch containing the Office’s instructions and route notes is missing. Recover it before attempting the final task.",scene.text.split(" Without the dispatch")[0],pressure(r));}
+  else{text=join("You leave the last obstacle behind, still carrying the dispatch. The next decision will determine how you approach "+stake+".",r.flags.shortcut?"Your earlier discovery offers a concealed approach.": "You must choose how to reach the final stretch.",pressure(r));}
   break;
  case 10:
-  if(r.flags.lostDispatch)text=join("You can see the way toward "+stake+", but the missing dispatch still prevents you from proceeding.", "This is your last opportunity to retrieve it. You may also choose to save your remaining strength.",pressure(r));
+  if(r.flags.lostDispatch)text=join("You can see a way to continue, but the missing dispatch still prevents you from proceeding.", "This is your last opportunity to retrieve it. You may also choose to save your remaining strength.",pressure(r));
   else text=join(crisis,r.flags.allies?"The locals you rallied offer to help with the last obstacle.":r.flags.shortcut?"The alternate passage brings you closer, but one obstacle remains.":r.flags.delay?"The long detour has cost valuable time. One obstacle remains before you can fulfill the dispatch.":"One obstacle remains before you can attempt the final task.",pressure(r));
   break;
  case 11:
