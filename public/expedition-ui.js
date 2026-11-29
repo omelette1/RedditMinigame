@@ -23,7 +23,26 @@ let community=null,communityError="",communityLoading=false;
 let player,d,busy=false,screen="cover",error="",selected=null,showResult=false,acknowledgedOutcome="",rolling=false;
 const reducedMotion=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function mountArt(parent,stage){const illustration=illustrate(d.id,stage);parent.classList.add("illustrated-setting");parent.replaceChildren(illustration,node("span",settingFor(d.id)[4],"illustration-caption"));}
+function mountArt(parent,stage){
+  const illustration=illustrate(d.id,stage);
+  const route=d.routes?.find(item=>item.id===player?.run?.routeId);
+  const caption=node("span",d.place,"illustration-caption");
+  parent.classList.add("illustrated-setting");
+  parent.replaceChildren(illustration,caption);
+  // Artwork is tied to the selected route and story stage, not just the quest.
+  // The vector backdrop remains available if an optional asset is absent.
+  const slug=value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const key=stage===5&&route ? "departure-"+slug(route.name) : stage===1?"cover":stage===12?"ending":"chapter-"+stage;
+  const img=document.createElement("img");
+  img.className="scene-painting";
+  img.alt="";
+  img.decoding="async";
+  img.hidden=true;
+  img.addEventListener("load",()=>{img.hidden=false;illustration.hidden=true;},{once:true});
+  img.addEventListener("error",()=>img.remove(),{once:true});
+  parent.insertBefore(img,caption);
+  img.src="./art/"+slug(d.id)+"/"+key+".webp";
+}
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined&&text!=="")n.textContent=text;if(cls)n.className=cls;return n;};
 function button(parent,label,fn,disabled=false,cls="primary-button"){const b=node("button",label,cls);b.type="button";b.disabled=disabled||busy;b.onclick=fn;parent.append(b);return b;}
 function go(s){sound.play("page");screen=s;render();window.scrollTo(0,0);if(s==="community")refreshCommunity();}
