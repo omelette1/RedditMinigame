@@ -43,7 +43,10 @@ export function routeRisk(route){return Math.min(2,route.danger+(route.reliable?
 export function routeSurvey(route,hero){
  const risk=routeRisk(route), danger=Math.min(5,1+risk+(route.reliable?0:1));
  const tip=hero==="warden"?"Your training identifies the likely injury cost and the value of a guarded crossing.":hero==="scribe"?"The evidence can reveal "+route.insight+" Knowledge if you press onward.":"Your tools can avoid crossing injury at a cost of 1 Supply.";
- return {risk,danger,tip,forecast:danger<=2?"Quiet passage likely":danger<=3?"Hostile activity possible":"Hostile activity likely",evidence:route.evidence};
+ const words=(route.name+" "+route.scene+" "+route.evidence).toLowerCase();
+ const threats=/bridge|rail|rock|cliff|slope|mountain|tunnel/.test(words)?[3,0,1]:/forest|reed|mist|wood|animal/.test(words)?[2,0,3]:/market|gate|street|station|road/.test(words)?[0,1,4]:[4,2,3];
+ const signs=threats.map(i=>["robbery","checkpoint","wild creatures","unstable terrain","false guides"][i]).join(", ");
+ return {risk,danger,tip,threats,signs,forecast:danger<=2?"Quiet passage likely":danger<=3?"Hostile activity possible":"Hostile activity likely",evidence:route.evidence};
 }
-export function hostileChance(r){return Math.max(10,Math.min(90,15+15*((r.danger||1)-1)+(r.flags?.liar?15:0)));}
+export function hostileChance(r){return Math.max(10,Math.min(90,15+15*((r.danger||1)-1)+(r.flags?.liar?15:0)+(r.flags?.distrusted?10:0)));}
 export function dangerClamp(n){return Math.max(1,Math.min(5,n));}
