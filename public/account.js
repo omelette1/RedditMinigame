@@ -76,7 +76,7 @@ export async function loadPlayer() {
 export async function submitPlayerAction(revision, action) {
   if (mode === "local") {
     if (localView().revision !== revision) throw new Error("The demo progress changed in another tab. Reload to continue.");
-    profile = applyProgressAction(profile, pacificDayKey(), action, action?.type === "roll" ? localD20() : undefined);
+    profile = applyProgressAction(profile, pacificDayKey(), action, ["roll","passage"].includes(action?.type) ? localD20() : undefined);
     localSave(profile);
     return localView();
   }

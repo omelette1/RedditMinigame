@@ -2,9 +2,11 @@
 // The caller NEVER supplies an identity, score, history, stat block or full run.
 import { getDispatch, HEROES, startRun, chooseRoute, scout, advanceToEncounter, getFinaleChoices, prepareRoll, resolvePendingRoll, continueAfterRoll } from "./story.js";
 
+import { beginExpedition, expeditionAction } from "./expedition.js";
+
 export const MAX_HISTORY = 40;
 export const PROFILE_SCHEMA = 1;
-const ACTIONS = new Set(["start", "route", "scout", "commit", "encounter", "finale", "roll", "continue", "restart"]);
+const ACTIONS = new Set(["start", "route", "scout", "commit", "encounter", "finale", "roll", "continue", "restart", "expedition-start", "expedition-choice", "survey", "passage"]);
 
 export function emptyProfile() {
   return { schema: PROFILE_SCHEMA, revision: 0, currentDay: null, run: null,
@@ -61,15 +63,34 @@ export function applyProgressAction(value, dayKey, action, trustedDie = undefine
   const p = structuredClone(currentProfile(value, dayKey));
   const d = getDispatch(dayKey);
   const current = p.run;
+  if(current?.version>=5 && current.questId!==d.id && action.type!=="restart") throw new ProgressError("Restart the outdated expedition");
   try {
-    switch (action.type) {
+    if (action.type === "expedition-start") {
+      if (!simpleText(action.heroId) || !HEROES.some(h => h.id === action.heroId)) throw new ProgressError("Invalid character");
+      if (current && !current.finished) throw new ProgressError("Restart the current journey first");
+      p.run = beginExpedition(d, action.heroId);
+    } else if ([4,5,6].includes(current?.version) && action.type !== "restart") {
+      p.run = expeditionAction(d, current, action, trustedDie);
+      if (p.run.finished && !current.finished) {
+        const e = p.run.ending;
+        const record = {rulesVersion:p.run.version,dayKey, questId:d.id, questTitle:d.title, heroId:p.run.heroId, routeName:e.routeName,title:e.title,rank:e.rank,score:e.score,arrived:e.arrived,keptPromise:e.keptPromise,discovered:e.discovered,detour:e.detour,rolls:e.rolls};
+        if (!p.firstByDay[dayKey] || (record.rulesVersion===6 && p.firstByDay[dayKey].rulesVersion!==6)) p.firstByDay[dayKey] = record;
+        p.history = [record,...p.history].slice(0,MAX_HISTORY);
+        p.totalCompleted++;
+        for (const stale of Object.keys(p.firstByDay).sort().reverse().slice(MAX_HISTORY)) delete p.firstByDay[stale];
+      }
+    } else switch (action.type) {
       case "start":
         if (!simpleText(action.heroId) || !HEROES.some((h) => h.id === action.heroId)) throw new ProgressError("Invalid character");
         if (current && current.phase !== "report") throw new ProgressError("Finish or restart the current journey first");
         p.run = startRun(d, action.heroId);
         break;
       case "restart":
-        // Explicitly discard only the current run, not the archive.
+        // A committed daily attempt must reach an ending before replay.
+        if (current?.version === 6 && current.questId === d.id && !current.finished &&
+            current.step >= 5 && p.firstByDay[dayKey]?.rulesVersion !== 6) {
+          throw new ProgressError("Finish today's ranked expedition before replaying.");
+        }
         p.run = null;
         break;
       case "route":

@@ -3,15 +3,27 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install dependencies
-        run: npm install
+      - name: Bootstrap lockfile if absent
+        if: ${{ hashFiles('package-lock.json') == '' }}
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          node -e 'const b=require("fs").readFileSync("package-lock.json").toString("base64"); for(let i=0;i<b.length;i+=1000)console.log("LOCKFILE_CHUNK:"+b.slice(i,i+1000))'
+      - name: Install locked dependencies
+        run: npm ci
       - name: Validate branches, story rules, UI and Devvit bundles
         run: npm run check
+      - name: Dependency advisory report
+        if: always()
+        run: npm audit --audit-level=high --json

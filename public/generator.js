@@ -1,6 +1,6 @@
 // Authored building blocks assembled deterministically by the Pacific date.
 // No AI/API calls, no network dependency, and no Math.random.
-// This changes daily complications and tradeoffs, not the underlying 12 story arcs.
+// This changes daily complications and tradeoffs, not the underlying authored story arcs.
 
 export const DAILY_TWISTS = [
   {
@@ -118,8 +118,7 @@ export const ALLIES = [
 
 const extra = (label, detail, effects, result) => ({ label, detail, effects, result });
 
-export function generateDailyModules(chapter, omen, number) {
-  const chapterCount = 12;
+export function generateDailyModules(chapter, omen, number, chapterCount = 12) {
   const omenCount = 7;
   const twistIndex = ((Math.floor(number / (chapterCount * omenCount)) % DAILY_TWISTS.length) + DAILY_TWISTS.length) % DAILY_TWISTS.length;
   const allyIndex = ((Math.floor(number / (chapterCount * omenCount * DAILY_TWISTS.length)) % ALLIES.length) + ALLIES.length) % ALLIES.length;

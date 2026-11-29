@@ -9,7 +9,8 @@ import {
 } from "../public/story.js";
 
 test("authored episodes have complete routes and branch choices", () => {
-  assert.equal(QUESTS.length, 12);
+  assert.equal(QUESTS.length, 24);
+  assert.equal(new Set(QUESTS.map(q => q.id)).size, QUESTS.length, 'Quest IDs must be unique');
   assert.equal(OMENS.length, 7);
   assert.equal(HEROES.length, 3);
   for (const quest of QUESTS) {
@@ -27,10 +28,10 @@ test("Pacific day changes at midnight, including winter and summer", () => {
   assert.equal(pacificDayKey(new Date("2026-07-21T07:00:00Z")), "2026-07-21");
 });
 
-test("same day is the same adventure and 84 days have distinct chapter/omen pairs", () => {
+test("same day is the same adventure and a full chapter/omen cycle has distinct pairs", () => {
   assert.deepEqual(getDispatch("2026-11-22"), getDispatch("2026-11-22"));
   const seen = new Set(), start = Date.UTC(2026, 10, 11);
-  for (let i = 0; i < 84; i++) {
+  for (let i = 0; i < QUESTS.length * OMENS.length; i++) {
     const d = getDispatch(new Date(start + i * 86400000).toISOString().slice(0, 10));
     seen.add(d.id + ":" + d.omen.id);
     assert.ok(d.routes.some((route) => route.reliable));
@@ -38,7 +39,7 @@ test("same day is the same adventure and 84 days have distinct chapter/omen pair
     assert.equal(d.finaleChoices.length, 3);
     assert.equal(d.recoveryChoices.length, 3);
   }
-  assert.equal(seen.size, 84);
+  assert.equal(seen.size, QUESTS.length * OMENS.length);
 });
 
 test("all characters, routes and branching outcomes can be completed", () => {

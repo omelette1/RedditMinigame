@@ -1,5 +1,10 @@
 # The Unreliable Map
 
+## v0.4 expedition preview
+
+The `v0.4-expedition` branch introduces a twelve-stage journey, class-exclusive actions, preparation, Health/Supplies/Knowledge/Trust thresholds, persistent setbacks, and a date-seeded illustrative survey map. The original visual components (cover, role cards, map sidebar, dice panels, ending parchment and Chronicle cards) are reused. There are now 24 authored base quests and 8,064 modular daily editions (24 × 7 × 8 × 6), not 8,064 wholly original story arcs. Expanding the daily rotation changes which quest appears on a given date; older active runs must be restarted, while completed chronicles remain available. Run `npm start` and open `http://localhost:8000/index.html`. Existing chronicles remain saved; an older active run must be restarted to enter the new rules. The descriptions below document the legacy v0.3 engine, which remains in the repository for compatibility. The new edition still needs browser and on-Reddit playtesting.
+
+
 **An original branching daily fantasy expedition for Reddit Interactive Posts.**
 
 Everyone gets the same quest on a given Pacific calendar day. You choose a role and a route through a map that may be partly outdated; a witness, a daily field report and one scouting lantern help you decide. At each encounter and final dilemma, choose one of three actions and roll a real D20. Successful and failed attempts have different consequences; a failed encounter opens a new recovery route with a different set of final choices. Your decisions and dice determine whether you arrive, keep your oath or uncover a secret. The ending card can be copied into the Reddit post's comments to compare outcomes.
@@ -100,3 +105,14 @@ The D20 mechanics and story content are original for this project. There are **n
 ### Release validation
 
 Run `npm run check` and `npm run devvit:playtest`, and test both successful and failed rolls on desktop and mobile, including save/reload, repeated clicks, another device, and another account. GitHub source checks don't guarantee that Reddit's deployment and WebView run successfully.
+
+### Security and deployment notes
+
+- Unrevealed threat rolls are omitted from server responses. A committed daily attempt cannot be restarted before an ending; later runs are practice.
+- Community results use daily sorted sets, bounded count/top-ten reads, and transactions with account saves/deletions. The old v6 test ledger is not imported. New community keys expire after 48 hours; saves expire 30 days after the last saved action. Reads do not recreate deleted data or extend retention.
+- Self-service deletion removes saved adventures and their community entries. A user who deletes all data can enter again; no persistent anti-cheat tombstone is retained. This is a privacy tradeoff, not a prize-grade anti-cheat system.
+- Per-account API rate limits, strict JSON bodies, explicit moderator checks and loopback-only local preview are enabled. Run `npm audit` and verify real Devvit permissions, Redis transaction behavior and two-account isolation before release.
+
+### Optional sound effects
+
+Use SOUND OFF / SOUND ON in the game header. Sound is off on the first visit, remembered locally when possible, and begins only after a user gesture. Original Web Audio synthesis provides parchment, lantern, passage, dice, danger, success, setbacks, and three ending cues. There are no external audio files, new dependencies or network requests. Audio failure or muting cannot affect gameplay or scores. Test playback and mute in the actual Reddit expanded view on desktop and mobile.

@@ -1,18 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DAILY_TWISTS, ALLIES } from "../public/generator.js";
-import { getDispatch, HEROES, startRun, chooseRoute, advanceToEncounter,
+import { getDispatch, QUESTS, HEROES, startRun, chooseRoute, advanceToEncounter,
   prepareRoll, resolvePendingRoll, continueAfterRoll, getFinaleChoices, canAfford } from "../public/story.js";
 import { applyProgressAction, emptyProfile, ProgressError } from "../public/progress.js";
 
+const CYCLE = QUESTS.length * 7 * DAILY_TWISTS.length * ALLIES.length;
 const FIRST = Date.UTC(2026, 10, 11);
 const keyAt = (i) => new Date(FIRST + i * 86400000).toISOString().slice(0, 10);
 
-test("all 4032 authored daily combinations are deterministic", () => {
+test("all authored daily combinations are deterministic", () => {
   assert.equal(DAILY_TWISTS.length, 8);
   assert.equal(ALLIES.length, 6);
   const combos = new Set();
-  for (let day = 0; day < 4032; day++) {
+  for (let day = 0; day < CYCLE; day++) {
     const key = keyAt(day);
     const a = getDispatch(key), b = getDispatch(key);
     assert.deepEqual(a, b);
@@ -26,9 +27,9 @@ test("all 4032 authored daily combinations are deterministic", () => {
     assert.equal(a.finaleChoices[2].effects.supplies, -1);
     assert.equal(a.recoveryChoices[2].effects.supplies, -1);
   }
-  assert.equal(combos.size, 4032);
-  assert.equal(getDispatch(keyAt(0)).editionId, getDispatch(keyAt(4032)).editionId);
-  assert.notEqual(getDispatch(keyAt(0)).editionId, getDispatch(keyAt(84)).editionId);
+  assert.equal(combos.size, CYCLE);
+  assert.equal(getDispatch(keyAt(0)).editionId, getDispatch(keyAt(CYCLE)).editionId);
+  assert.notEqual(getDispatch(keyAt(0)).editionId, getDispatch(keyAt(QUESTS.length * 7)).editionId);
 });
 
 test("every generated roll branch and three final alternatives play without exceptions", () => {
