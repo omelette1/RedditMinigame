@@ -112,3 +112,7 @@ Run `npm run check` and `npm run devvit:playtest`, and test both successful and 
 - Community results use daily sorted sets, bounded count/top-ten reads, and transactions with account saves/deletions. The old v6 test ledger is not imported. New community keys expire after 48 hours; saves expire 30 days after the last saved action. Reads do not recreate deleted data or extend retention.
 - Self-service deletion removes saved adventures and their community entries. A user who deletes all data can enter again; no persistent anti-cheat tombstone is retained. This is a privacy tradeoff, not a prize-grade anti-cheat system.
 - Per-account API rate limits, strict JSON bodies, explicit moderator checks and loopback-only local preview are enabled. Run `npm audit` and verify real Devvit permissions, Redis transaction behavior and two-account isolation before release.
+
+### Optional sound effects
+
+Use SOUND OFF / SOUND ON in the game header. Sound is off on the first visit, remembered locally when possible, and begins only after a user gesture. Original Web Audio synthesis provides parchment, lantern, passage, dice, danger, success, setbacks, and three ending cues. There are no external audio files, new dependencies or network requests. Audio failure or muting cannot affect gameplay or scores. Test playback and mute in the actual Reddit expanded view on desktop and mobile.

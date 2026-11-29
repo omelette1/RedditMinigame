@@ -10,7 +10,7 @@
     "build:client": "esbuild src/client/splash.js --bundle --log-level=warning --target=es2023 --format=esm --outdir=public --platform=browser",
     "build:server": "esbuild src/server/index.js --bundle --log-level=warning --target=es2023 --format=cjs --outfile=dist/server/index.js --platform=node",
     "test": "node --test",
-    "check": "node --check public/story.js && node --check public/game.js && node --check public/expedition-ui.js && node --check src/client/splash.js && node --check src/server/index.js && node --check src/server/security.js && npm test && npm run build",
+    "check": "node --check public/story.js && node --check public/game.js && node --check public/sound.js && node --check public/expedition-ui.js && node --check src/client/splash.js && node --check src/server/index.js && node --check src/server/security.js && npm test && npm run build",
     "devvit:playtest": "devvit playtest",
     "devvit:upload": "devvit upload",
     "devvit:publish": "devvit publish",
