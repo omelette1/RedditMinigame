@@ -116,3 +116,12 @@ Run `npm run check` and `npm run devvit:playtest`, and test both successful and 
 ### Optional sound effects
 
 Use SOUND OFF / SOUND ON in the game header. Sound is off on the first visit, remembered locally when possible, and begins only after a user gesture. Original Web Audio synthesis provides parchment, lantern, passage, dice, danger, success, setbacks, and three ending cues. There are no external audio files, new dependencies or network requests. Audio failure or muting cannot affect gameplay or scores. Test playback and mute in the actual Reddit expanded view on desktop and mobile.
+
+
+## Hackathon release checklist (v0.4)
+
+Use **Create always-playable Map demo post** once and submit that permanent link. Unlike a dated post, it opens the current Pacific day's quest even after midnight. Enable automatic posting only in the intended installation; the scheduler checks every 15 minutes. If a post submission fails after reserving a date, inspect logs and the subreddit rather than blindly creating duplicates.
+
+The current implementation has 24 authored quests, twelve expedition stages, three classes, route scouting, resource requirements, D20 skill checks, account-linked saves and anonymous daily community scores. Modular variations are not separate hand-written adventures. The expanded game has an explicit exit button, and sharing copies the result for the player to paste into comments.
+
+Before submission: verify post creation and moderator controls; run an expedition on desktop and mobile; exit and reopen midway; check account isolation with a second account; finish and compare the actual community ledger; test midnight rollover and the evergreen demo. Confirm the app listing and demo-post URL are accessible to judges. Follow the official hackathon rules for publication and access requirements.
