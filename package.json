@@ -14,7 +14,10 @@
     "devvit:playtest": "devvit playtest",
     "devvit:upload": "devvit upload",
     "devvit:publish": "devvit publish",
-    "audit:security": "npm audit --audit-level=high"
+    "audit:security": "npm audit --audit-level=high",
+    "art:check": "node scripts/generate-art.mjs --strict",
+    "art:manifest": "node scripts/generate-art.mjs --write-manifest",
+    "art:generate": "node scripts/generate-art.mjs --generate"
   },
   "devDependencies": {
     "@devvit/web": "0.15.4",
