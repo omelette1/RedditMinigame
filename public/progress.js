@@ -63,18 +63,18 @@ export function applyProgressAction(value, dayKey, action, trustedDie = undefine
   const p = structuredClone(currentProfile(value, dayKey));
   const d = getDispatch(dayKey);
   const current = p.run;
-  if(current?.version===5 && current.questId!==d.id && action.type!=="restart") throw new ProgressError("Restart the outdated expedition");
+  if(current?.version>=5 && current.questId!==d.id && action.type!=="restart") throw new ProgressError("Restart the outdated expedition");
   try {
     if (action.type === "expedition-start") {
       if (!simpleText(action.heroId) || !HEROES.some(h => h.id === action.heroId)) throw new ProgressError("Invalid character");
       if (current && !current.finished) throw new ProgressError("Restart the current journey first");
       p.run = beginExpedition(d, action.heroId);
-    } else if ([4,5].includes(current?.version) && action.type !== "restart") {
+    } else if ([4,5,6].includes(current?.version) && action.type !== "restart") {
       p.run = expeditionAction(d, current, action, trustedDie);
       if (p.run.finished && !current.finished) {
         const e = p.run.ending;
         const record = {rulesVersion:p.run.version,dayKey, questId:d.id, questTitle:d.title, heroId:p.run.heroId, routeName:e.routeName,title:e.title,rank:e.rank,score:e.score,arrived:e.arrived,keptPromise:e.keptPromise,discovered:e.discovered,detour:e.detour,rolls:e.rolls};
-        if (!p.firstByDay[dayKey] || (record.rulesVersion===5 && p.firstByDay[dayKey].rulesVersion!==5)) p.firstByDay[dayKey] = record;
+        if (!p.firstByDay[dayKey] || (record.rulesVersion===6 && p.firstByDay[dayKey].rulesVersion!==6)) p.firstByDay[dayKey] = record;
         p.history = [record,...p.history].slice(0,MAX_HISTORY);
         p.totalCompleted++;
         for (const stale of Object.keys(p.firstByDay).sort().reverse().slice(MAX_HISTORY)) delete p.firstByDay[stale];
