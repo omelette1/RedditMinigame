@@ -13,23 +13,32 @@ export function editionFor(postData, today = pacificDayKey()) {
   return { dayKey, archived: dayKey !== today };
 }
 
-export async function ensureDailyPost(redis, reddit, subredditName, dayKey = pacificDayKey()) {
+export async function ensureDailyPost(redis, reddit, subredditName, dayKey = pacificDayKey(), { evergreen = false } = {}) {
   if (!subredditName) throw new Error("Missing subreddit context");
   const quest = getDispatch(dayKey);
+  const field = evergreen ? "evergreen-demo" : dayKey;
   // Reserve before posting. A failed/ambiguous submission stays reserved rather
   // than risking duplicate Reddit posts on retries or concurrent menu/cron calls.
-  if (!await redis.hSetNX(POSTS, dayKey, PENDING)) {
-    const existing = await redis.hGet(POSTS, dayKey);
+  if (!await redis.hSetNX(POSTS, field, PENDING)) {
+    const existing = await redis.hGet(POSTS, field);
     return { created: false, url: existing && existing !== PENDING ? existing : null };
   }
   const post = await reddit.submitCustomPost({
     subredditName,
-    title: "The Unreliable Map · " + dayKey + " · " + quest.title,
+    title: evergreen ? "The Unreliable Map · Play today’s expedition" : "The Unreliable Map · " + dayKey + " · " + quest.title,
     entry: "default",
-    postData: { dayKey },
+    postData: evergreen ? { evergreen: true } : { dayKey },
     textFallback: { text: "A daily fantasy expedition. Read the map, choose your path, and compare your ending." },
   });
   if (!post?.url) throw new Error("Post submission returned no URL");
-  await redis.hSet(POSTS, { [dayKey]: post.url });
+  await redis.hSet(POSTS, { [field]: post.url });
   return { created: true, url: post.url };
+}
+
+export async function getDailyPostUrl(redis, dayKey) {
+  const url = await redis.hGet(POSTS, dayKey);
+  if (typeof url !== "string" || url === PENDING) return null;
+  try { const parsed = new URL(url, "https://www.reddit.com");
+    return ["www.reddit.com","reddit.com"].includes(parsed.hostname) && parsed.protocol === "https:" ? parsed.href : null;
+  } catch { return null; }
 }
