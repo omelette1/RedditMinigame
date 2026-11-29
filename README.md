@@ -1,5 +1,10 @@
 # The Unreliable Map
 
+## v0.4 expedition preview
+
+The `v0.4-expedition` branch introduces a twelve-stage journey, class-exclusive actions, preparation, Health/Supplies/Knowledge/Trust thresholds, persistent setbacks, and a date-seeded illustrative survey map. Run `npm start` and open `http://localhost:8000/index.html`. Existing v0.3 chronicles remain saved; an older active run must be restarted to enter the new rules. The descriptions below document the legacy v0.3 engine, which remains in the repository for compatibility. The new edition still needs browser and on-Reddit playtesting.
+
+
 **An original branching daily fantasy expedition for Reddit Interactive Posts.**
 
 Everyone gets the same quest on a given Pacific calendar day. You choose a role and a route through a map that may be partly outdated; a witness, a daily field report and one scouting lantern help you decide. At each encounter and final dilemma, choose one of three actions and roll a real D20. Successful and failed attempts have different consequences; a failed encounter opens a new recovery route with a different set of final choices. Your decisions and dice determine whether you arrive, keep your oath or uncover a secret. The ending card can be copied into the Reddit post's comments to compare outcomes.
