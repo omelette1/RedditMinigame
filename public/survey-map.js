@@ -13,7 +13,7 @@ export function drawMap(d,r){
  for(let i=0;i<27;i++){const x=100+rand()*470,y=265+rand()*65;path("M"+x+" "+(y-12)+" l-7 13 h14 z M"+x+" "+y+" v5","#52674c",1.1);}
  const routes=["M70 344 Q170 230 298 247 T630 97","M70 344 Q120 125 285 185 T630 97","M70 344 Q340 400 465 270 T630 97"];
  const colors=["#985039","#3c6862","#9a793c"];
- routes.forEach((p,i)=>{path(p,colors[i],3,"none","8 5");txt([250,270,460][i],[251,171,312][i],["I","II","III"][i],17);});
+ routes.forEach((p,i)=>{path(p,colors[i],r.routeId===String(i)?6:3,"none","8 5");txt([250,270,460][i],[251,171,312][i],["I","II","III"][i]+" · "+d.routes[i].name,13);});
  for(const [x,y] of [[70,344],[630,97]]){add("circle",{cx:x,cy:y,r:8,fill:"#eadcb9",stroke:"#51452f","stroke-width":2});add("circle",{cx:x,cy:y,r:3,fill:"#51452f"});}
  txt(30,365,"Departure",13);txt(558,81,"Destination",14);
  const bridgeX=350,bridgeY=185;path("M"+(bridgeX-13)+" "+bridgeY+" h26 m-26 7 h26","#51452f",2);txt(365,207,"Old crossing",12);
