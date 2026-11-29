@@ -63,12 +63,13 @@ export function applyProgressAction(value, dayKey, action, trustedDie = undefine
   const p = structuredClone(currentProfile(value, dayKey));
   const d = getDispatch(dayKey);
   const current = p.run;
+  if(current?.version===5 && current.questId!==d.id && action.type!=="restart") throw new ProgressError("Restart the outdated expedition");
   try {
     if (action.type === "expedition-start") {
       if (!simpleText(action.heroId) || !HEROES.some(h => h.id === action.heroId)) throw new ProgressError("Invalid character");
       if (current && !current.finished) throw new ProgressError("Restart the current journey first");
       p.run = beginExpedition(d, action.heroId);
-    } else if (current?.version === 4 && action.type !== "restart") {
+    } else if ([4,5].includes(current?.version) && action.type !== "restart") {
       p.run = expeditionAction(d, current, action, trustedDie);
       if (p.run.finished && !current.finished) {
         const e = p.run.ending;
