@@ -260,12 +260,28 @@ export function pacificDayKey(now = new Date()) {
   return p.year + "-" + p.month + "-" + p.day;
 }
 
+// A public illustrated launch festival. Every player gets the same daily quest.
+// Freeze the calendar before launch; do not change an already-played edition.
+export const ILLUSTRATED_LAUNCH = Object.freeze({
+  "2026-12-09": "ember-rail",
+  "2026-12-10": "glass-orchard",
+  "2026-12-11": "bell-marsh",
+  "2026-12-12": "drowned-library",
+  "2026-12-13": "hollow-festival",
+  "2026-12-14": "ghost-ridge",
+  "2026-12-15": "salt-basilica",
+  "2026-12-16": "threadwood"
+});
+
 export function getDispatch(dayKey) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey) || !Number.isFinite(Date.parse(dayKey + "T00:00:00Z"))) {
     throw new Error("Invalid Pacific day key");
   }
   const number = Math.floor(Date.parse(dayKey + "T00:00:00Z") / 86400000);
-  const chapterIndex = ((number % QUESTS.length) + QUESTS.length) % QUESTS.length;
+  const scheduledQuest = ILLUSTRATED_LAUNCH[dayKey];
+  const scheduledIndex = scheduledQuest ? QUESTS.findIndex(q => q.id === scheduledQuest) : -1;
+  if (scheduledQuest && scheduledIndex < 0) throw new Error("Unknown scheduled quest");
+  const chapterIndex = scheduledIndex >= 0 ? scheduledIndex : ((number % QUESTS.length) + QUESTS.length) % QUESTS.length;
   const omenIndex = ((Math.floor(number / QUESTS.length) % OMENS.length) + OMENS.length) % OMENS.length;
   const chapter = QUESTS[chapterIndex];
   const omen = OMENS[omenIndex];
