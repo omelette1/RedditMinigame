@@ -3,7 +3,7 @@ import { pacificDayKey } from "../../public/story.js";
 import { ProgressError } from "../../public/progress.js";
 import { getAccountProgress, updateAccountProgress, deleteAccountProgress, getCommunity } from "./progress-service.js";
 import {readAction,rateLimit,requireModerator} from "./security.js";
-import {AUTO_POST_KEY, editionFor, ensureDailyPost} from "./daily-post.js";
+import {AUTO_POST_KEY, editionFor, ensureDailyPost, getDailyPostUrl} from "./daily-post.js";
 
 function reply(response, status, body) {
   const payload = JSON.stringify(body);
@@ -34,13 +34,14 @@ const app = createServer(async (request, response) => {
       if (request.method === "GET") {
         await rateLimit(redis,userId,"read",20);
         const progress = await getAccountProgress(redis, userId, dayKey);
-        return reply(response, 200, { account: "reddit", ...progress, archived, ...(archived ? { run: null } : {}) });
+        return reply(response, 200, { account: "reddit", ...progress, archived, ...(archived ? { run: null, todayUrl: await getDailyPostUrl(redis, today) } : {}) });
       }
       if (request.method === "DELETE") {
         await rateLimit(redis,userId,"delete",3);
         return reply(response, 200, {
           account: "reddit",
           ...(await deleteAccountProgress(redis, userId, dayKey)),
+          archived, ...(archived ? { todayUrl: await getDailyPostUrl(redis, today) } : {}),
         });
       }
       return reply(response, 405, { error: "Method not allowed" });
@@ -52,7 +53,7 @@ const app = createServer(async (request, response) => {
       await rateLimit(redis,context.userId,"action",30);
       const body = await readAction(request);
       const result = await updateAccountProgress(redis, context.userId, dayKey, body.revision, body.action);
-      return reply(response, 200, { account: "reddit", ...result });
+      return reply(response, 200, { account: "reddit", ...result, archived: false });
     }
 
     if (path === "/internal/scheduler/daily-expedition" && request.method === "POST") {
@@ -62,7 +63,7 @@ const app = createServer(async (request, response) => {
       return reply(response, 200, { status: "ok" });
     }
 
-    if (["/internal/on/menu/new-post", "/internal/on/menu/enable-daily", "/internal/on/menu/disable-daily"].includes(path) && request.method === "POST") {
+    if (["/internal/on/menu/new-post", "/internal/on/menu/enable-daily", "/internal/on/menu/disable-daily", "/internal/on/menu/demo-post"].includes(path) && request.method === "POST") {
       await rateLimit(redis, context.userId, "post", 3);
       await requireModerator(reddit, context);
       if (path.endsWith("/disable-daily")) {
@@ -70,11 +71,11 @@ const app = createServer(async (request, response) => {
         return reply(response, 200, { showToast: { appearance: "success", text: "Automatic daily posts disabled." } });
       }
       if (path.endsWith("/enable-daily")) await redis.set(AUTO_POST_KEY, "1");
-      const result = await ensureDailyPost(redis, reddit, context.subredditName, today);
+      const result = await ensureDailyPost(redis, reddit, context.subredditName, today, { evergreen: path.endsWith("/demo-post") });
       if (!result.url) return reply(response, 200, { showToast: { text: "Today's post is reserved; check the subreddit and logs before retrying." } });
       return reply(response, 200, {
         navigateTo: result.url,
-        showToast: { appearance: "success", text: result.created ? "Daily adventure post created." : "Today's adventure already exists." },
+        showToast: { appearance: "success", text: result.created ? "Adventure post created." : "This adventure post already exists." },
       });
     }
 
