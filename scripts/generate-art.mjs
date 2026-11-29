@@ -1,6 +1,5 @@
 import { makeArtManifest } from "./art-manifest.mjs";
-import { readFile, writeFile, mkdir, stat, rename } from "node:fs/promises";
-import { dirname } from "node:path";
+import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const args=process.argv.slice(2);
 const flag=(name)=>args.includes(name);
@@ -47,6 +46,7 @@ else {
    if(typeof encoded!=="string")throw Error("No image returned for "+e.id);
    const bytes=Buffer.from(encoded,"base64");if(bytes.length<100||bytes.toString("ascii",0,4)!=="RIFF"||bytes.toString("ascii",8,12)!=="WEBP")throw Error("Unexpected image format");
    // Write atomically; do not replace existing valid art.
+   if((await inspect(e)).status==="present"&&e.status!=="duplicate"){console.log("Skipped existing "+e.path);continue;}
    const target=local(e.path);await mkdir(new URL("./",target),{recursive:true});
    const tmp=local(e.path+".tmp");await writeFile(tmp,bytes);await rename(tmp,target);
    console.log("Saved "+e.path+" ("+bytes.length+" bytes). Review visually before shipping.");
