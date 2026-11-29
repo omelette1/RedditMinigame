@@ -55,7 +55,7 @@ export async function updateAccountProgress(redis, userId, dayKey, expectedRevis
     // Secure and authoritative: the client chooses an action, never the die.
     // Revisions/phase are checked before rolling; the result is committed with
     // the full player state so reloads cannot request a free reroll.
-    const trustedDie = action?.type === "roll" ? randomInt(1, 21) : undefined;
+    const trustedDie = ["roll","passage"].includes(action?.type) ? randomInt(1, 21) : undefined;
     const next = applyProgressAction(previous, dayKey, action, trustedDie);
     await tx.multi();
     await tx.set(key, JSON.stringify(next));
