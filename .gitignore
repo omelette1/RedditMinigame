@@ -12,3 +12,5 @@ public/splash.js
 .npmrc
 .DS_Store
 *.log
+
+public/game-shell.js
