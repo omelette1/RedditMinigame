@@ -9,7 +9,7 @@ const choice=(label,detail,effects={},requires={},roll=false,success="",failure=
 const clamp=n=>Math.max(0,Math.min(5,n));
 export function beginExpedition(d,heroId){
  if(!Object.hasOwn(CLASSES,heroId)) throw Error("Unknown traveler");
- return {version:4,dayKey:d.dayKey,heroId,phase:"expedition",step:3,stats:{...CLASSES[heroId].stats},routeId:null,scoutedId:null,flags:{},history:[],rolls:[],pendingRoll:null,lastRoll:null,finished:false,ending:null};
+ return {version:4,questId:d.id,dayKey:d.dayKey,heroId,phase:"expedition",step:3,stats:{...CLASSES[heroId].stats},routeId:null,scoutedId:null,flags:{},history:[],rolls:[],pendingRoll:null,lastRoll:null,finished:false,ending:null};
 }
 export function eligible(run,c){
  return (!c.requires.hero||c.requires.hero===run.heroId)&&Object.entries(c.requires).every(([k,v])=>k==="hero"||run.stats[k]>=v)&&Object.entries(c.effects).every(([k,v])=>k!=="supplies"||run.stats[k]+v>=0);
