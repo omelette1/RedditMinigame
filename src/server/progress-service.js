@@ -22,7 +22,7 @@ async function load(redis, key) {
   return normalizeProfile(profile);
 }
 
-const communityKey=day=>"unreliable-map:community:v5:"+day;
+const communityKey=day=>"unreliable-map:community:v6:"+day;
 const communityMember=userId=>createHash("sha256").update("unreliable-map:daily:"+userId).digest("hex");
 export function communitySummary(rows){
  const results=Object.values(rows||{}).map(x=>{try{return JSON.parse(x)}catch{return null}}).filter(x=>x&&Number.isFinite(x.score)&&typeof x.keptPromise==="boolean");
@@ -34,7 +34,7 @@ export async function getCommunity(redis,day){
 }
 async function recordCommunity(redis,userId,day,profile){
  const first=profile.firstByDay[day];
- if(!first||first.rulesVersion!==5)return;
+ if(!first||first.rulesVersion!==6)return;
  const key=communityKey(day),member=communityMember(userId);
  // Same first result is written idempotently on reads and actions; no client score accepted.
  await redis.hSet(key,{[member]:JSON.stringify({score:first.score,keptPromise:first.keptPromise,heroId:first.heroId})});
@@ -45,7 +45,7 @@ export async function getAccountProgress(redis, userId, dayKey) {
   const profile = await load(redis, key);
   // Auto-delete account-linked data after 30 days without use, per Reddit guidance.
   if (profile.revision) await redis.expire(key, PROGRESS_TTL_SECONDS);
-  await recordCommunity(redis,userId,dayKey,profile);
+  try { await recordCommunity(redis,userId,dayKey,profile); } catch(error) { console.error('Community tally delayed',error); }
   return projectProfile(profile, dayKey);
 }
 
@@ -96,7 +96,7 @@ export async function updateAccountProgress(redis, userId, dayKey, expectedRevis
 export async function deleteAccountProgress(redis, userId, dayKey) {
   const key=accountKey(userId);
   const profile=await load(redis,key);
-  for(const day of Object.keys(profile.firstByDay)){if(profile.firstByDay[day]?.rulesVersion===5)await redis.hDel(communityKey(day),[communityMember(userId)]);}
+  for(const day of Object.keys(profile.firstByDay)){if(profile.firstByDay[day]?.rulesVersion===6)await redis.hDel(communityKey(day),[communityMember(userId)]);}
   await redis.del(key);
   return projectProfile(emptyProfile(), dayKey);
 }
