@@ -1,4 +1,4 @@
-import {illustrate,settingFor} from "./scene-art.js";
+import {illustrate,artSlug,mountPainting} from "./scene-art.js";
 import {getDispatch} from "./story.js";
 import {loadPlayer,submitPlayerAction,erasePlayer} from "./account.js";
 import {STAGES,CLASSES,sceneFor,eligible,preview,failureHealthCost} from "./expedition.js";
@@ -29,19 +29,8 @@ function mountArt(parent,stage){
   const caption=node("span",d.place,"illustration-caption");
   parent.classList.add("illustrated-setting");
   parent.replaceChildren(illustration,caption);
-  // Artwork is tied to the selected route and story stage, not just the quest.
-  // The vector backdrop remains available if an optional asset is absent.
-  const slug=value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-  const key=stage===5&&route ? "departure-"+slug(route.name) : stage===1?"cover":stage===12?"ending":"chapter-"+stage;
-  const img=document.createElement("img");
-  img.className="scene-painting";
-  img.alt="";
-  img.decoding="async";
-  img.hidden=true;
-  img.addEventListener("load",()=>{img.hidden=false;illustration.hidden=true;},{once:true});
-  img.addEventListener("error",()=>img.remove(),{once:true});
-  parent.insertBefore(img,caption);
-  img.src="./art/"+slug(d.id)+"/"+key+".webp";
+  const keys=stage===5&&route?["departure-"+artSlug(route.name),"chapter-5"]:stage===1?["cover"]:stage===12?["ending-"+(player?.run?.ending?.keptPromise?"success":"failure"),"ending"]:["chapter-"+stage];
+  mountPainting(parent,illustration,d.id,keys,caption);
 }
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined&&text!=="")n.textContent=text;if(cls)n.className=cls;return n;};
 function button(parent,label,fn,disabled=false,cls="primary-button"){const b=node("button",label,cls);b.type="button";b.disabled=disabled||busy;b.onclick=fn;parent.append(b);return b;}
