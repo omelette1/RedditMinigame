@@ -1,0 +1,14 @@
+node_modules/
+dist/
+public/splash.js
+.devvit/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.DS_Store
+*.log

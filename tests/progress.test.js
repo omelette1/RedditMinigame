@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyProfile, applyProgressAction, projectProfile, ProgressError } from "../public/progress.js";
-import { accountKey, getAccountProgress, updateAccountProgress, deleteAccountProgress, PROGRESS_TTL_SECONDS, communitySummary } from "../src/server/progress-service.js";
+import { accountKey, getAccountProgress, updateAccountProgress, deleteAccountProgress, PROGRESS_TTL_SECONDS, communitySummary, getCommunity } from "../src/server/progress-service.js";
 
 const DAY = "2026-11-22";
 const OTHER = "2026-11-23";
@@ -19,11 +19,16 @@ const finish = async (db, id, state, firstDie = undefined, finalDie = undefined)
 };
 
 class FakeRedis {
-  constructor() { this.data = new Map(); this.ttls = new Map(); this.writes = 0; }
+  constructor() { this.data = new Map(); this.ttls = new Map(); this.writes = 0; this.sets=new Map(); }
   async get(key) { return this.data.get(key) ?? null; }
   async set(key, value) { this.data.set(key, value); this.writes++; }
   async del(key) { this.data.delete(key); this.ttls.delete(key); }
   async expire(key, ttl) { this.ttls.set(key, ttl); return true; }
+  async zAdd(key,...items){const s=this.sets.get(key)||new Map();for(const x of items)s.set(x.member,x.score);this.sets.set(key,s);}
+  async zRem(key,members){for(const m of members)this.sets.get(key)?.delete(m);}
+  async zCard(key){return this.sets.get(key)?.size||0;}
+  async zRange(key,start,end){return [...(this.sets.get(key)||new Map())].map(([member,score])=>({member,score})).sort((a,b)=>a.score-b.score).slice(start,end===-1?undefined:end+1);}
+  async hDel(){}
   async watch(key) {
     const version = this.data.get(key);
     const ops = [];
@@ -33,6 +38,11 @@ class FakeRedis {
       multi: async () => { transaction = true; },
       set: async (k,v) => { if (!transaction) throw Error("transaction required"); ops.push(["set",k,v]); },
       expire: async (k,v) => { if (!transaction) throw Error("transaction required"); ops.push(["expire",k,v]); },
+      del:async k=>ops.push(["del",k]),
+      zAdd:async(k,v)=>ops.push(["zAdd",k,v]),
+      zRem:async(k,v)=>ops.push(["zRem",k,v]),
+      hDel:async(k,v)=>ops.push(["hDel",k,v]),
+      discard:async()=>{ops.length=0;},
       exec: async () => {
         if (this.data.get(key) !== version) return null;
         for (const [op,k,v] of ops) await this[op](k,v);
@@ -153,3 +163,22 @@ test("bounded 40-result archive retains first-play score and two dice per entry"
 });
 
 test("community totals count first result rows and expose no identities",()=>{const result=communitySummary({privateA:JSON.stringify({score:12,heroId:"warden",keptPromise:true}),privateB:JSON.stringify({score:4,heroId:"scribe",keptPromise:false})});assert.equal(result.total,2);assert.equal(result.made,1);assert.equal(result.notMade,1);assert.deepEqual(result.top,[{score:12,heroId:"warden"}]);assert.equal(JSON.stringify(result).includes("privateA"),false);});
+
+test("ranked attempts cannot be discarded and future threats are private",async()=>{
+ const db=new FakeRedis(),id="t2_ranked";let p=await updateAccountProgress(db,id,DAY,0,{type:"expedition-start",heroId:"warden"});
+ p=await updateAccountProgress(db,id,DAY,p.revision,{type:"expedition-choice",index:0});
+ p=await updateAccountProgress(db,id,DAY,p.revision,{type:"passage",routeId:"0"});
+ assert.equal(p.run.step,5);assert.equal(p.run.threatRoll,undefined);assert.equal(p.run.threatKind,undefined);
+ assert.ok(JSON.parse(await db.get(accountKey(id))).run.threatRoll>=5);
+ await assert.rejects(updateAccountProgress(db,id,DAY,p.revision,{type:"restart"}),e=>e.status===400);
+ assert.equal((await getAccountProgress(db,id,DAY)).revision,p.revision);
+});
+test("community counts first completion, replay is unranked and deletion removes entry",async()=>{
+ const db=new FakeRedis(),id="t2_ledger";let p=await updateAccountProgress(db,id,DAY,0,{type:"expedition-start",heroId:"warden"});
+ const {getDispatch}=await import("../public/story.js");const {sceneFor,eligible}=await import("../public/expedition.js");const d=getDispatch(DAY);
+ async function run(p){for(let i=0;i<30&&!p.run.finished;i++){const r=p.run;const action=r.pendingRoll?{type:"roll"}:r.step===4?{type:"passage",routeId:"0"}:{type:"expedition-choice",index:sceneFor(d,r).choices.findIndex(c=>eligible(r,c))};p=await updateAccountProgress(db,id,DAY,p.revision,action);}assert.ok(p.run.finished);return p;}
+ p=await run(p);const c=await getCommunity(db,DAY);assert.equal(c.total,1);assert.equal(c.made,Number(p.first.keptPromise));
+ p=await updateAccountProgress(db,id,DAY,p.revision,{type:"restart"});p=await updateAccountProgress(db,id,DAY,p.revision,{type:"expedition-start",heroId:"scribe"});p=await run(p);
+ assert.deepEqual(await getCommunity(db,DAY),c);
+ await deleteAccountProgress(db,id,DAY);assert.equal((await getCommunity(db,DAY)).total,0);assert.equal((await getAccountProgress(db,id,DAY)).revision,0);
+});

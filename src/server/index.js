@@ -1,7 +1,8 @@
 import { createServer, getServerPort, reddit, context, redis } from "@devvit/web/server";
 import { pacificDayKey } from "../../public/story.js";
 import { ProgressError } from "../../public/progress.js";
-import { getAccountProgress, updateAccountProgress, deleteAccountProgress, getCommunity, accountKey } from "./progress-service.js";
+import { getAccountProgress, updateAccountProgress, deleteAccountProgress, getCommunity } from "./progress-service.js";
+import {readAction,rateLimit,requireModerator} from "./security.js";
 
 function reply(response, status, body) {
   const payload = JSON.stringify(body);
@@ -9,25 +10,10 @@ function reply(response, status, body) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    ...(status === 429 ? {"Retry-After":"15"} : {}),
     "Content-Length": Buffer.byteLength(payload),
   });
   response.end(payload);
-}
-
-async function readAction(request) {
-  let raw = "";
-  for await (const chunk of request) {
-    raw += chunk.toString("utf8");
-    if (raw.length > 4096) throw new ProgressError("Action is too large", 413);
-  }
-  if (!request.headers["content-type"]?.toLowerCase().startsWith("application/json")) {
-    throw new ProgressError("Actions must use JSON");
-  }
-  try {
-    const body = JSON.parse(raw);
-    if (!body || Array.isArray(body) || typeof body !== "object") throw new Error();
-    return body;
-  } catch { throw new ProgressError("Invalid JSON action"); }
 }
 
 const app = createServer(async (request, response) => {
@@ -35,7 +21,7 @@ const app = createServer(async (request, response) => {
   const dayKey = pacificDayKey(); // Server time is authoritative.
   try {
     if (path === "/api/community" && request.method === "GET") {
-      accountKey(context.userId);
+      await rateLimit(redis,context.userId,"community",8);
       return reply(response,200,{dayKey,...await getCommunity(redis,dayKey)});
     }
     if (path === "/api/progress") {
@@ -43,12 +29,14 @@ const app = createServer(async (request, response) => {
       // client NEVER sends an account name or user ID.
       const userId = context.userId;
       if (request.method === "GET") {
+        await rateLimit(redis,userId,"read",20);
         return reply(response, 200, {
           account: "reddit",
           ...(await getAccountProgress(redis, userId, dayKey)),
         });
       }
       if (request.method === "DELETE") {
+        await rateLimit(redis,userId,"delete",3);
         return reply(response, 200, {
           account: "reddit",
           ...(await deleteAccountProgress(redis, userId, dayKey)),
@@ -59,12 +47,15 @@ const app = createServer(async (request, response) => {
 
     if (path === "/api/progress/action") {
       if (request.method !== "POST") return reply(response, 405, { error: "Method not allowed" });
+      await rateLimit(redis,context.userId,"action",30);
       const body = await readAction(request);
       const result = await updateAccountProgress(redis, context.userId, dayKey, body.revision, body.action);
       return reply(response, 200, { account: "reddit", ...result });
     }
 
     if (path === "/internal/on/menu/new-post" && request.method === "POST") {
+      await rateLimit(redis,context.userId,"post",3);
+      await requireModerator(reddit,context);
       const post = await reddit.submitCustomPost({
         title: "The Unreliable Map · Today's Story Expedition",
         entry: "default",
@@ -79,7 +70,7 @@ const app = createServer(async (request, response) => {
     return reply(response, 404, { error: "Not found" });
   } catch (error) {
     const known = error instanceof ProgressError;
-    if (!known) console.error("Unreliable Map API failure:", error);
+    if (!known) console.error("Unreliable Map API failure:",error?.name??"Error");
     return reply(response, known ? error.status : 500, {
       error: known ? error.message : "The adventure could not be saved. Please retry.",
     });

@@ -86,7 +86,11 @@ export function applyProgressAction(value, dayKey, action, trustedDie = undefine
         p.run = startRun(d, action.heroId);
         break;
       case "restart":
-        // Explicitly discard only the current run, not the archive.
+        // A committed daily attempt must reach an ending before replay.
+        if (current?.version === 6 && current.questId === d.id && !current.finished &&
+            current.step >= 5 && p.firstByDay[dayKey]?.rulesVersion !== 6) {
+          throw new ProgressError("Finish today's ranked expedition before replaying.");
+        }
         p.run = null;
         break;
       case "route":
