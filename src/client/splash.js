@@ -10,6 +10,8 @@ function refreshPreview() {
   document.getElementById("quest-icon").textContent = quest.icon;
   document.getElementById("quest-name").textContent = quest.title;
   document.getElementById("quest-detail").textContent = quest.introduction;
+  document.getElementById("launch").textContent = key !== today ? "VIEW ARCHIVED DISPATCH ↗" : "BEGIN EXPEDITION ↗";
+  document.getElementById("edition-status").textContent = key !== today ? "PAST EDITION · DISCUSSION REMAINS OPEN" : "TODAY’S SHARED QUEST · YOUR CHOICES, YOUR ENDING";
 }
 document.getElementById("launch").addEventListener("click", (event) => {
   try {
