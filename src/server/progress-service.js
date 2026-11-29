@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, createHash } from "node:crypto";
 import { applyProgressAction, emptyProfile, normalizeProfile, projectProfile, ProgressError } from "../../public/progress.js";
 
 // Devvit Redis is namespaced by subreddit installation. Keys deliberately use
@@ -22,11 +22,30 @@ async function load(redis, key) {
   return normalizeProfile(profile);
 }
 
+const communityKey=day=>"unreliable-map:community:v5:"+day;
+const communityMember=userId=>createHash("sha256").update("unreliable-map:daily:"+userId).digest("hex");
+export function communitySummary(rows){
+ const results=Object.values(rows||{}).map(x=>{try{return JSON.parse(x)}catch{return null}}).filter(x=>x&&Number.isFinite(x.score)&&typeof x.keptPromise==="boolean");
+ const made=results.filter(x=>x.keptPromise).length;
+ return {total:results.length,made,notMade:results.length-made,classes:Object.fromEntries(["warden","scribe","tinker"].map(id=>{const a=results.filter(x=>x.heroId===id);return [id,{total:a.length,made:a.filter(x=>x.keptPromise).length}]})),top:results.filter(x=>x.keptPromise).sort((a,b)=>b.score-a.score).slice(0,10).map(({score,heroId})=>({score,heroId}))};
+}
+export async function getCommunity(redis,day){
+ return communitySummary(await redis.hGetAll(communityKey(day)));
+}
+async function recordCommunity(redis,userId,day,profile){
+ const first=profile.firstByDay[day];
+ if(!first||first.rulesVersion!==5)return;
+ const key=communityKey(day),member=communityMember(userId);
+ // Same first result is written idempotently on reads and actions; no client score accepted.
+ await redis.hSet(key,{[member]:JSON.stringify({score:first.score,keptPromise:first.keptPromise,heroId:first.heroId})});
+ await redis.expire(key,PROGRESS_TTL_SECONDS);
+}
 export async function getAccountProgress(redis, userId, dayKey) {
   const key = accountKey(userId);
   const profile = await load(redis, key);
   // Auto-delete account-linked data after 30 days without use, per Reddit guidance.
   if (profile.revision) await redis.expire(key, PROGRESS_TTL_SECONDS);
+  await recordCommunity(redis,userId,dayKey,profile);
   return projectProfile(profile, dayKey);
 }
 
@@ -65,6 +84,7 @@ export async function updateAccountProgress(redis, userId, dayKey, expectedRevis
     if (result === null || result === false) {
       throw new ProgressError("Another device updated this adventure. Reload to continue.", 409);
     }
+    try { await recordCommunity(redis,userId,dayKey,next); } catch(error) { console.error("Community tally delayed",error); }
     return projectProfile(next, dayKey);
   } finally {
     if (!finished) {
@@ -74,6 +94,9 @@ export async function updateAccountProgress(redis, userId, dayKey, expectedRevis
 }
 
 export async function deleteAccountProgress(redis, userId, dayKey) {
-  await redis.del(accountKey(userId));
+  const key=accountKey(userId);
+  const profile=await load(redis,key);
+  for(const day of Object.keys(profile.firstByDay)){if(profile.firstByDay[day]?.rulesVersion===5)await redis.hDel(communityKey(day),[communityMember(userId)]);}
+  await redis.del(key);
   return projectProfile(emptyProfile(), dayKey);
 }
