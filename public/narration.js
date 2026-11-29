@@ -82,3 +82,6 @@ export function narrateScene(d,r,scene){
  }
  return {...scene,title,text,choices};
 }
+
+// Read-only authored scene beats for the offline art manifest.
+export function artworkBeats(questId){const beats=chapters[questId];if(!beats)throw Error("Missing authored artwork beats for "+questId);return [...beats];}
