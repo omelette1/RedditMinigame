@@ -1,6 +1,7 @@
 
 import { HAZARDS, hazardFor } from "./hazards.js";
 import {epilogue,routeSurvey,hostileChance,dangerClamp} from "./field-rules.js";
+import {narrateScene} from "./narration.js";
 export const STAGES = ["Dispatch","Traveler","Preparation","Field map","Departure","First encounter","Consequences","Unexpected event","Crossroads","Crisis","Final decision","Chronicle"];
 export const CLASSES = {
  warden:{name:"Warden",ability:"Guard",description:"Endure dangerous encounters, defend companions and overcome physical obstacles.",stats:{health:5,supplies:2,knowledge:0,trust:1}},
@@ -16,7 +17,8 @@ export function beginExpedition(d,heroId){
 export function eligible(run,c){
  return (!c.requires.hero||c.requires.hero===run.heroId)&&Object.entries(c.requires).every(([k,v])=>k==="hero"||run.stats[k]>=v)&&Object.entries(c.effects).every(([k,v])=>k!=="supplies"||run.stats[k]+v>=0);
 }
-export function sceneFor(d,r){
+export function sceneFor(d,r){return narrateScene(d,r,rawSceneFor(d,r));}
+function rawSceneFor(d,r){
  const route=d.routes.find(x=>x.id===r.routeId);
  const h=hazardFor(d,r);
  const survey=route?routeSurvey(route,r.heroId):null;
@@ -55,7 +57,7 @@ function apply(d,r,c,success,roll){
  if(r.version>=6){if(!success)r.danger=dangerClamp(r.danger+1);if(success&&c.flags.delay)r.danger=dangerClamp(r.danger+1);if(success&&(c.flags.shortcut||c.flags.ready))r.danger=dangerClamp(r.danger-1);if(r.step===5&&c.label==="Travel carefully")r.danger=dangerClamp(r.danger-1);if(r.step===8&&success&&c.effects.supplies<0)r.danger=dangerClamp(r.danger-1);if(r.step===7&&c.label==="Rest and regroup")r.danger=dangerClamp(r.danger-1);if(r.stats.trust<=-2)r.flags.distrusted=true;else if(r.stats.trust>=0)r.flags.distrusted=false;}
  if(success)Object.assign(r.flags,c.flags);else r.flags.detour=true;
  const text=success?(c.success||c.detail):c.failure;
- r.history.push({title:STAGES[r.step-1]+(roll?" · "+(success?"SUCCESS":"SETBACK")+" (D20 "+roll.die+" vs "+roll.dc+")":""),text});
+ r.history.push({step:r.step,choice:c.label,success,title:STAGES[r.step-1]+(roll?" · "+(success?"SUCCESS":"SETBACK")+" (D20 "+roll.die+" vs "+roll.dc+")":""),text});
  if(roll){r.rolls.push({...roll,scene:text});r.lastRoll=roll;}
  r.pendingRoll=null;
  if(r.stats.health===0||r.step===11)return finish(d,r);
