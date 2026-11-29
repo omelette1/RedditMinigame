@@ -40,6 +40,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/on/menu/disable-daily"
+      },
+      {
+        "label": "Create always-playable Map demo post",
+        "description": "One permanent link for judges and new players",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/on/menu/demo-post"
       }
     ]
   },
@@ -49,7 +56,8 @@
   "permissions": {
     "redis": true,
     "reddit": {
-      "enable": true
+      "enable": true,
+      "scope": "moderator"
     }
   },
   "scheduler": {
