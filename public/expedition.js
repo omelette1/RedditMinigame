@@ -1,0 +1,79 @@
+import { HEROES } from "./story.js";
+
+export const STAGES = ["Dispatch","Traveler","Preparation","Field map","Departure","First encounter","Consequences","Unexpected event","Crossroads","Crisis","Final decision","Chronicle"];
+export const CLASSES = {
+ warden:{name:"Warden",ability:"Guard",description:"Protect travelers and endure dangerous crossings.",stats:{health:5,supplies:2,knowledge:0,trust:1}},
+ scribe:{name:"Scribe",ability:"Interpret",description:"Decode evidence and reveal concealed routes.",stats:{health:4,supplies:2,knowledge:2,trust:0}},
+ tinker:{name:"Tinker",ability:"Repair",description:"Repair equipment and construct shortcuts.",stats:{health:4,supplies:4,knowledge:0,trust:0}}
+};
+const choice=(label,detail,effects={},requires={},roll=false,success="",failure="",flags={})=>({label,detail,effects,requires,roll,success,failure,flags});
+const clamp=n=>Math.max(0,Math.min(5,n));
+export function beginExpedition(d,heroId){
+ if(!Object.hasOwn(CLASSES,heroId)) throw Error("Unknown traveler");
+ return {version:4,dayKey:d.dayKey,heroId,phase:"expedition",step:3,stats:{...CLASSES[heroId].stats},routeId:null,scoutedId:null,flags:{},history:[],rolls:[],pendingRoll:null,lastRoll:null,finished:false,ending:null};
+}
+export function eligible(run,c){
+ return (!c.requires.hero||c.requires.hero===run.heroId)&&Object.entries(c.requires).every(([k,v])=>k==="hero"||run.stats[k]>=v)&&Object.entries(c.effects).every(([k,v])=>k!=="supplies"||run.stats[k]+v>=0);
+}
+export function sceneFor(d,r){
+ const route=d.routes.find(x=>x.id===r.routeId);
+ const specialty=(label,detail,effects,success,flags={})=>choice(label,detail,effects,{hero:r.heroId},true,success,"Your specialist plan fails; you must retreat and find another way.",flags);
+ const special={
+ warden:specialty("Escort the vulnerable","Use your training to shield the group.",{trust:2,health:-1},"Your escort reaches shelter safely.",{escort:true}),
+ scribe:specialty("Decode the overlooked record","Use your training to interpret the evidence.",{knowledge:2},"The record reveals a concealed passage.",{shortcut:true}),
+ tinker:choice("Repair the obstruction","Build a safe passage with your equipment.",{supplies:-1,trust:1},{hero:"tinker",supplies:1},true,"Your repair opens a service passage.","The repair fails and consumes your materials.",{shortcut:true})
+ }[r.heroId];
+ const fallback=choice("Take the slower way","Avoid further risk and accept the delay.",{trust:-1}, {},false,"You travel cautiously, but lose valuable time.","",{delay:true});
+ switch(r.step){
+ case 3:return {text:"Before leaving, choose one item to carry. Your equipment changes the options available later.",choices:[choice("Field rations","Recover strength.",{health:1}),choice("Repair kit","Carry more supplies.",{supplies:2}),choice("Local survey","Study the terrain.",{knowledge:2})]};
+ case 4:return {text:d.witness+" "+d.omen.description+" "+d.twist.description,choices:[]};
+ case 5:return {text:route.scene+" Survey evidence: "+route.evidence+".",choices:[choice("Press onward","Risk the crossing.",{health:-(route.reliable?route.danger:Math.min(2,route.danger+1)),knowledge:route.insight,trust:route.oath},{},false,"You commit to the marked passage."),choice("Travel carefully","Spend supplies to avoid injury.",{supplies:-1,knowledge:1},{supplies:1},false,"You use your equipment to make the crossing safer.")]};
+ case 6:return {text:d.encounter,choices:[...d.encounterChoices.slice(0,2).map(c=>choice(c.label,c.detail,translate(c.effects),{},true,c.result,"Your attempt fails and forces a detour.",{progress:true})),special]};
+ case 7:return {text:r.lastRoll?.success?"Your first attempt worked. The people you met are watching what you do next.":"Your first attempt failed. The direct plan is lost, and you must recover before the final task.",choices:r.lastRoll?.success?[choice("Share your findings","Build goodwill.",{trust:1}),choice("Record the evidence","Prepare for later decisions.",{knowledge:1})]:[choice("Rest and regroup","Spend supplies to restore health.",{supplies:-1,health:2},{supplies:1}),choice("Ask for directions","Find a recovery passage.",{knowledge:1,trust:1}),fallback]};
+ case 8:return {text:d.twist.description+" "+d.ally.name+" offers help, but you must decide whether to accept it.",choices:[choice("Trade equipment for guidance","Gain local knowledge.",{supplies:-1,knowledge:2},{supplies:1},true,"The traveler gives you a useful survey.","The trade costs supplies without yielding reliable information."),special,fallback]};
+ case 9:return {text:r.flags.shortcut?"Your earlier specialist action revealed a concealed service passage.":"A junction offers a choice between a hidden passage and the long road.",choices:[choice("Follow the hidden passage","Use your accumulated knowledge.",{trust:1},{knowledge:r.flags.shortcut?1:3},false,"The concealed route saves time.","",{shortcut:true}),choice("Rally the locals","Call on people who trust you.",{supplies:1},{trust:3},false,"The locals share equipment and guide you onward.","",{allies:true}),fallback]};
+ case 10:return {text:"The last obstruction stands between you and your objective: "+d.promise+" "+(r.flags.delay?"Your delays have made the crossing harder.":r.flags.allies?"Your allies are ready to help.":"You must make one last preparation."),choices:[choice("Accept help from the community","Trust unlocks a coordinated crossing.",{trust:1},{trust:3},true,"Your allies clear the obstruction.","The group scatters; you lose time.",{ready:true}),choice("Use the surveyed passage","Knowledge unlocks a safer approach.",{knowledge:1},{knowledge:3},true,"Your evidence leads to a safe approach.","The passage is obstructed.",{ready:true}),special,fallback]};
+ case 11:return {text:d.finale+" Your objective: "+d.promise,choices:[...d.finaleChoices.slice(0,2).map((c,i)=>choice(c.label,c.detail,translate(c.effects),i===0?{health:2}:{knowledge:3},true,c.result,"Your final attempt fails; the objective remains unfinished.",{objective:true})),choice("Coordinate a final effort","Ask those you helped to support the objective.",{trust:1},{trust:3},true,"The people you helped work together to complete the task.","The coordinated effort fails before the objective is complete.",{objective:true}),choice("Return safely","Leave the objective unfinished rather than risk further harm.",{}, {},false,"You return with a warning for the next expedition.")]};
+ default:return {text:"",choices:[]};
+ }
+}
+function translate(e){return Object.fromEntries(Object.entries(e).map(([k,v])=>[{resolve:"health",insight:"knowledge",oath:"trust",supplies:"supplies"}[k],v]));}
+function finish(d,r){
+ const arrived=r.stats.health>0,keptPromise=arrived&&!!r.flags.objective,discovered=arrived&&r.stats.knowledge>=3;
+ r.finished=true;r.step=12;r.phase="report";r.pendingRoll=null;
+ r.ending={arrived,keptPromise,discovered,rank:keptPromise?"oathkeeper":arrived?"survivor":"lost",title:keptPromise?"The oath was kept":arrived?"The journey remains unfinished":"The road turned you back",description:keptPromise?"You completed your objective: "+d.promise:arrived?"You returned safely, but the objective remains unfinished: "+d.promise:"Your health reached zero. You could not continue.",detail:r.history.at(-1)?.text||"",routeName:d.routes.find(x=>x.id===r.routeId)?.name||"Not chosen",path:r.history.map(x=>x.title+": "+x.text),score:r.stats.health+r.stats.knowledge+r.stats.trust*2+r.rolls.filter(x=>x.success).length*2,detour:!!r.flags.detour,rolls:r.rolls};
+ return r;
+}
+function apply(d,r,c,success,roll){
+ const effects=success?c.effects:{health:-1,...(c.effects.supplies<0?{supplies:c.effects.supplies}:{})};
+ for(const [k,v] of Object.entries(effects))r.stats[k]=clamp(r.stats[k]+v);
+ if(success)Object.assign(r.flags,c.flags);else r.flags.detour=true;
+ const text=success?(c.success||c.detail):c.failure;
+ r.history.push({title:STAGES[r.step-1]+(roll?" · "+(success?"SUCCESS":"SETBACK")+" (D20 "+roll.die+" vs "+roll.dc+")":""),text});
+ if(roll){r.rolls.push({...roll,scene:text});r.lastRoll=roll;}
+ r.pendingRoll=null;
+ if(r.stats.health===0||r.step===11)return finish(d,r);
+ r.step++;return r;
+}
+export function preview(r,c){const modifier=(c.requires.hero===r.heroId?2:0)+(r.flags.ready?1:0);return {modifier,dc:Math.min(16,10+Math.floor(r.step/3)+(r.flags.delay?1:0)),label:c.label};}
+export function expeditionAction(d,previous,a,die){
+ const r=structuredClone(previous);
+ if(r.finished)throw Error("Expedition complete");
+ if(a.type==="roll"){
+  if(!r.pendingRoll||!Number.isInteger(die)||die<1||die>20)throw Error("No valid pending roll");
+  const p=r.pendingRoll,c=sceneFor(d,r).choices[p.index];
+  if(!c||!eligible(r,c))throw Error("Invalid pending action");
+  const success=die===20||(die!==1&&die+p.modifier>=p.dc);
+  return apply(d,r,c,success,{stage:STAGES[r.step-1],choice:c.label,die,modifier:p.modifier,dc:p.dc,total:die+p.modifier,success});
+ }
+ if(r.pendingRoll)throw Error("Roll first");
+ if(r.step===4){
+  if(a.type==="survey"&&r.scoutedId===null&&d.routes.some(x=>x.id===a.routeId)){r.scoutedId=a.routeId;return r;}
+  if(a.type==="passage"&&d.routes.some(x=>x.id===a.routeId)){r.routeId=a.routeId;r.step=5;return r;}
+  throw Error("Choose a valid passage");
+ }
+ if(a.type!=="expedition-choice"||!Number.isInteger(a.index))throw Error("Invalid decision");
+ const c=sceneFor(d,r).choices[a.index];if(!c||!eligible(r,c))throw Error("Requirements not met");
+ if(c.roll){r.pendingRoll={...preview(r,c),index:a.index};return r;}
+ return apply(d,r,c,true,null);
+}
