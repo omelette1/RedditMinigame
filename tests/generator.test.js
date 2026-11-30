@@ -9,12 +9,15 @@ const CYCLE = QUESTS.length * 7 * DAILY_TWISTS.length * ALLIES.length;
 const FIRST = Date.UTC(2026, 10, 11);
 const keyAt = (i) => new Date(FIRST + i * 86400000).toISOString().slice(0, 10);
 
-test("all authored daily combinations are deterministic", () => {
+test("all authored daily combinations are deterministic in the normal rotation", () => {
+  // The finite illustrated launch intentionally overrides eight daily editions.
+  // Test a complete unmodified cycle after it, without weakening coverage.
+  const normalKeyAt = (i) => new Date(Date.UTC(2026, 11, 17) + i * 86400000).toISOString().slice(0, 10);
   assert.equal(DAILY_TWISTS.length, 8);
   assert.equal(ALLIES.length, 6);
   const combos = new Set();
   for (let day = 0; day < CYCLE; day++) {
-    const key = keyAt(day);
+    const key = normalKeyAt(day);
     const a = getDispatch(key), b = getDispatch(key);
     assert.deepEqual(a, b);
     combos.add(a.editionId);
@@ -28,8 +31,8 @@ test("all authored daily combinations are deterministic", () => {
     assert.equal(a.recoveryChoices[2].effects.supplies, -1);
   }
   assert.equal(combos.size, CYCLE);
-  assert.equal(getDispatch(keyAt(0)).editionId, getDispatch(keyAt(CYCLE)).editionId);
-  assert.notEqual(getDispatch(keyAt(0)).editionId, getDispatch(keyAt(QUESTS.length * 7)).editionId);
+  assert.equal(getDispatch(normalKeyAt(0)).editionId, getDispatch(normalKeyAt(CYCLE)).editionId);
+  assert.notEqual(getDispatch(normalKeyAt(0)).editionId, getDispatch(normalKeyAt(QUESTS.length * 7)).editionId);
 });
 
 test("every generated roll branch and three final alternatives play without exceptions", () => {
