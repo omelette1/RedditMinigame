@@ -21,7 +21,7 @@
     "art:launch-check": "node scripts/check-launch-art.mjs"
   },
   "devDependencies": {
-    "@devvit/web": "0.15.4",
+    "@devvit/web": "0.15.6",
     "devvit": "0.15.4",
     "esbuild": "0.28.2"
   },
