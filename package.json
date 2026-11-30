@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@devvit/web": "0.15.4",
-    "devvit": "0.15.4",
+    "devvit": "0.15.6",
     "esbuild": "0.28.2"
   },
   "engines": {
