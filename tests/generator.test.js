@@ -10,7 +10,7 @@ const FIRST = Date.UTC(2026, 10, 11);
 const keyAt = (i) => new Date(FIRST + i * 86400000).toISOString().slice(0, 10);
 
 test("all authored daily combinations are deterministic in the normal rotation", () => {
-  // The finite illustrated launch intentionally overrides eight daily editions.
+  // The finite illustrated launch intentionally overrides sixteen daily editions.
   // Test a complete unmodified cycle after it, without weakening coverage.
   const normalKeyAt = (i) => new Date(Date.UTC(2026, 11, 17) + i * 86400000).toISOString().slice(0, 10);
   assert.equal(DAILY_TWISTS.length, 8);
