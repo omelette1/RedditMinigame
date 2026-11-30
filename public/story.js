@@ -263,6 +263,14 @@ export function pacificDayKey(now = new Date()) {
 // A public illustrated launch festival. Every player gets the same daily quest.
 // Freeze the calendar before launch; do not change an already-played edition.
 export const ILLUSTRATED_LAUNCH = Object.freeze({
+  "2026-12-01": "glass-orchard",
+  "2026-12-02": "bell-marsh",
+  "2026-12-03": "ember-rail",
+  "2026-12-04": "hollow-festival",
+  "2026-12-05": "ghost-ridge",
+  "2026-12-06": "salt-basilica",
+  "2026-12-07": "threadwood",
+  "2026-12-08": "drowned-library",
   "2026-12-09": "ember-rail",
   "2026-12-10": "glass-orchard",
   "2026-12-11": "bell-marsh",
