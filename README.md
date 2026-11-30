@@ -54,7 +54,7 @@ npm run devvit:playtest
 
 The build bundles the Reddit client splash into `public/splash.js` and the Devvit Web server as CommonJS in `dist/server/index.js`. `devvit.json` declares `splash.html` as the compact inline preview and `index.html` as the expanded game; the opening button calls `requestExpandedMode` directly from a click.
 
-Use the **Create today's Unreliable Map game** moderator subreddit action to create a game post once the app is installed. Alternatively use the Devvit CLI and Reddit developer tools to create a custom post. **The game does not schedule or automatically publish daily posts**. One existing game post will show the current Pacific day's quest whenever opened.
+Use the **Create today's Unreliable Map game** moderator subreddit action to create a game post once the app is installed. Alternatively use the Devvit CLI and Reddit developer tools to create a custom post. Moderators can enable or disable automatic daily posts using the subreddit menu. Enabling creates today's dated post and allows the Reddit-hosted scheduler to check every 15 minutes for a new Pacific day. The manual action shares the same daily reservation. New dated posts become read-only archives after midnight; older undated posts retain the legacy rolling behavior.
 
 For upload and release, follow the current official [Devvit development docs](https://developers.reddit.com/docs/capabilities/devvit-web/devvit_web_overview). Before hackathon submission, run an actual on-Reddit desktop and mobile playtest, upload, set up the app listing, and submit a working public game-post link. Neither GitHub source inspection nor passing unit tests proves the packaged app operates on Reddit.
 
@@ -86,7 +86,7 @@ These use Reddit's built-in server identity, not client-submitted IDs. `devvit.j
 
 `public/generator.js` contains two curated module sets: eight world complications (with new hazards, descriptions and scenes) and six traveling allies (each contributes an extra encounter option and a final choice). `public/story.js:getDispatch(dayKey)` selects a consistent quest/omen/twist/ally tuple using the Pacific calendar date. No AI API calls, background jobs, manual publishing or recurring code releases are required to change **the quest shown by the app** at midnight Pacific. Everyone sees the same **quest and options** on a given day. Individual dice results are random and may send different players down different branches.
 
-**Publishing a new Reddit post each day is separate.** This code changes what an existing game post displays; it does NOT automatically schedule or create a new game post. Each day is a different *combination*, not an entirely new hand-crafted narrative. The 4,032-edition cycle is a mathematical combination count, not proof of literary uniqueness or quality. Before submission, human editing should ensure the assembled scenes are coherent and rewarding.
+**Publishing a new Reddit post each day is separate.** Moderators can enable the scheduler via the subreddit menu. Dated posts retain their own quest preview and close for new gameplay when the next Pacific day begins. A reserved day with an ambiguous post submission is not retried automatically to avoid duplicate posts; inspect developer logs and the subreddit if this occurs. Each day is a different *combination*, not an entirely new hand-crafted narrative. The 4,032-edition cycle is a mathematical combination count, not proof of literary uniqueness or quality. Before submission, human editing should ensure the assembled scenes are coherent and rewarding.
 
 The original unreliable-map mechanic remains: some maps are correct, and the witness accounts and visible daily conditions help players decide. The world complication applies an extra hazard to one known route. Ally trade options cost 1 Supply; the Tinker has enough to use both the mid-journey and final trade. `tests/generator.test.js` verifies deterministic daily content, all 4,032 tuples, successful and failed skill-check branches, third-choice persistence, and Supply gating.
 
@@ -116,3 +116,27 @@ Run `npm run check` and `npm run devvit:playtest`, and test both successful and 
 ### Optional sound effects
 
 Use SOUND OFF / SOUND ON in the game header. Sound is off on the first visit, remembered locally when possible, and begins only after a user gesture. Original Web Audio synthesis provides parchment, lantern, passage, dice, danger, success, setbacks, and three ending cues. There are no external audio files, new dependencies or network requests. Audio failure or muting cannot affect gameplay or scores. Test playback and mute in the actual Reddit expanded view on desktop and mobile.
+
+
+## Hackathon release checklist (v0.4)
+
+Use **Create always-playable Map demo post** once and submit that permanent link. Unlike a dated post, it opens the current Pacific day's quest even after midnight. Enable automatic posting only in the intended installation; the scheduler checks every 15 minutes. If a post submission fails after reserving a date, inspect logs and the subreddit rather than blindly creating duplicates.
+
+The current implementation has 24 authored quests, twelve expedition stages, three classes, route scouting, resource requirements, D20 skill checks, account-linked saves and anonymous daily community scores. Modular variations are not separate hand-written adventures. The expanded game has an explicit exit button, and sharing copies the result for the player to paste into comments.
+
+Before submission: verify post creation and moderator controls; run an expedition on desktop and mobile; exit and reopen midway; check account isolation with a second account; finish and compare the actual community ledger; test midnight rollover and the evergreen demo. Confirm the app listing and demo-post URL are accessible to judges. Follow the official hackathon rules for publication and access requirements.
+
+
+### Illustrated scene assets
+
+Optional local WebP paintings live in `public/art/<quest-id>/`. The renderer prefers `departure-<route-name-slug>.webp` for departures, `chapter-<stage>.webp` for story stages, and `ending-success.webp` or `ending-failure.webp` for the final chronicle. It falls back to `cover.webp` for that quest, then the original setting-specific SVG. The inline preview also uses the quest painting. Assets are bundled as static files, not generated or downloaded from external services during play. Install the separately supplied artwork pack at the repository root and commit its public/art files before deployment. The release pack contains all 24 painted quest covers plus all 24 routes for the eight illustrated launch quests. Other routes, chapters and endings use their quest painting unless a dedicated asset exists.
+
+### Offline artwork generation pipeline
+
+Install the existing 48-scene ZIP at the repository root first. Run `npm run art:manifest` to export all 312 prompts and inspect existing coverage. No API requests are made by the manifest or check commands. To generate one missing scene, set OPENAI_API_KEY in your local environment (never commit it), then run `npm run art:generate -- --limit 1`. Use `--quest ember-rail` or `--kind route` to narrow the selection. The default model is gpt-image-1-mini, medium quality, portrait 1024x1536 WebP; use --model, --quality, or --size to change those settings. Generation is billable separately from ChatGPT. After approving a sample, generate missing files in controlled batches, then run `npm run art:check` and visually review all artwork. The validator checks WebP headers and exact duplicate bytes, not narrative accuracy. Chapter art represents the authored location rather than every randomly selected hazard or player choice. Do not deploy API credentials; only static WebP files are shipped to Reddit. Commit the generated images after reviewing file size and Devvit upload limits. No image API is called during gameplay.
+
+### Illustrated launch calendar
+
+The public eight-day illustrated festival is scheduled for December 9–16, 2026 (Pacific dates): Last Ember Train, Glass Orchard, Bell Marsh, Drowned Library, Festival of Masks, Lanterns on Ghost Ridge, Salt Basilica, and Threadwood. The same deterministic schedule applies to all players, the inline preview, permanent demo and dated posts. From December 17, the standard 24-quest rotation resumes. The other quests are not removed. This is a fixed content calendar, not a user-specific judge mode.
+
+Install the 48-scene pack in the repository root and run `npm run art:launch-check`, then `npm run check`. The release check requires all 24 covers and the 24 scheduled route paintings; `art:check` is reserved for the optional full 312-art expansion and is not a release requirement. Deploy before the submission deadline and verify the evergreen demo and public test-post access. Leave the submitted experience available throughout judging. Do not alter the submitted version after the deadline unless permitted by the organizers.

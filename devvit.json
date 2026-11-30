@@ -26,6 +26,27 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/on/menu/new-post"
+      },
+      {
+        "label": "Enable automatic daily Map posts",
+        "description": "Create today's quest and one new post each Pacific day",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/on/menu/enable-daily"
+      },
+      {
+        "label": "Disable automatic daily Map posts",
+        "description": "Stop future scheduled posts",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/on/menu/disable-daily"
+      },
+      {
+        "label": "Create always-playable Map demo post",
+        "description": "One permanent link for judges and new players",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/on/menu/demo-post"
       }
     ]
   },
@@ -35,7 +56,16 @@
   "permissions": {
     "redis": true,
     "reddit": {
-      "enable": true
+      "enable": true,
+      "scope": "moderator"
+    }
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-expedition": {
+        "endpoint": "/internal/scheduler/daily-expedition",
+        "cron": "*/15 * * * *"
+      }
     }
   }
 }

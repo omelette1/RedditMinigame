@@ -44,7 +44,7 @@ export function narrateScene(d,r,scene){
  let text=scene.text, choices=scene.choices,title=scene.title;
  switch(r.step){
  case 3:
-  text=join("At the Cartographers’ Office, you accept the dispatch: "+d.promise,"The dispatch contains your instructions and route notes. Keep it safe. Before you leave, the quartermaster offers one piece of equipment.");
+  text=join("The quartermaster slides a folded dispatch across the desk. You read the instruction twice: "+d.promise,"The paper holds your route notes and instructions. Keep it safe. There is room in your pack for one more useful thing before you leave.");
   choices=choices.map((c,i)=>customize(c,{success:["You eat a portion of the rations and set out rested.","You pack spare tools and provisions for the road.","You study a local survey, marking useful details in your notebook."][i]}));
   break;
  case 5:
@@ -52,19 +52,19 @@ export function narrateScene(d,r,scene){
   choices=choices.map((c,i)=>customize(c,{success:i===0?"You press through "+path+". "+(c.effects.health<0?"The crossing takes its toll, but you continue.":"You reach the far side without injury."):"You use your equipment to negotiate "+path+" without crossing injury."}));
   break;
  case 6:
-  title="The first test";
-  text=join(approach,sceneText);
+  title=scene.title||"Where the promise is tested";
+  text=join(approach,sceneText,pressure(r));
   choices=choices.map((c,i)=>i<2?customize(c,{failure:"Your attempt does not settle the encounter. You are hurt in the effort, and must find another way to secure "+stake+"."}):i===2?customize(c,{detail:c.detail+" Your aim is still "+stake+".",failure:"Your specialist approach falls short. You take an injury before you can regroup."}):c);
   break;
  case 7:
-  text=join(r.flags.liar?"Word of your false promise has already spread. The people you hoped would help now question your intentions.":prior?.success===false||r.lastRoll?.success===false?"You withdraw from the encounter to catch your breath. The original approach has failed, but the expedition is not over.":"You take a moment to consider what the encounter has revealed.",consequence,pressure(r));
+  text=join(r.flags.liar?"The borrowed supplies are still in your pack, but word of your false promise has traveled ahead of you.":prior?.success===false||r.lastRoll?.success===false?"You step back and tend to the injury. There is still another way to finish the task.":"For a moment, the road is quiet. You have time to decide what to carry forward from the encounter.",consequence,pressure(r));
   break;
  case 8:
   text=join(road,r.scoutedId===r.routeId?"The warning from your survey is on your mind as you approach the next stretch.":null,scene.text,pressure(r));
   break;
  case 9:
   if(r.flags.lostDispatch){text=join("You reach cover and check your belongings. The dispatch containing the Office’s instructions and route notes is missing. Recover it before attempting the final task.",scene.text.split(" Without the dispatch")[0],pressure(r));}
-  else{text=join("You leave the last obstacle behind, still carrying the dispatch. The next decision will determine how you approach "+stake+".",r.flags.shortcut?"Your earlier discovery offers a concealed approach.": "You must choose how to reach the final stretch.",pressure(r));}
+  else{text=join("You check the folded dispatch. It is still there. Ahead, the road divides once more.",r.flags.shortcut?"Your earlier discovery may give you a way around the obstruction.":"Choose an approach that will bring you closer to "+stake+".",pressure(r));}
   break;
  case 10:
   if(r.flags.lostDispatch)text=join("You can see a way to continue, but the missing dispatch still prevents you from proceeding.", "This is your last opportunity to retrieve it. You may also choose to save your remaining strength.",pressure(r));
@@ -72,7 +72,7 @@ export function narrateScene(d,r,scene){
   break;
  case 11:
   if(r.flags.lostDispatch){text=join("The last chance to recover the dispatch has passed.",finalPressure,"Without the missing papers, you cannot complete the task. You can still return with an account of what happened.");break;}
-  text=join(r.flags.recoveredDispatch?"With the dispatch recovered, you reach the final stretch.":r.flags.detour?"The road has forced you to approach from an unexpected direction.": "The preparations are finished. You reach the final stretch.",finalText,finalPressure,pressure(r));
+  text=join(r.flags.recoveredDispatch?"You unfold the recovered dispatch one last time.":r.flags.detour?"You have come by a different road than the one on your map.":null,finalText,finalPressure,pressure(r));
   // Legacy detour options used to end in a generic "return to the quest" while
   // awarding success. Preserve their requirements/effects and make them solve
   // the actual finale instead. Indices and pending-roll validity are unchanged.
@@ -82,3 +82,6 @@ export function narrateScene(d,r,scene){
  }
  return {...scene,title,text,choices};
 }
+
+// Read-only authored scene beats for the offline art manifest.
+export function artworkBeats(questId){const beats=chapters[questId];if(!beats)throw Error("Missing authored artwork beats for "+questId);return [...beats];}
