@@ -28,9 +28,10 @@ test("Pacific day changes at midnight, including winter and summer", () => {
   assert.equal(pacificDayKey(new Date("2026-07-21T07:00:00Z")), "2026-07-21");
 });
 
-test("same day is the same adventure and a full chapter/omen cycle has distinct pairs", () => {
+test("same day is the same adventure and a normal chapter/omen cycle has distinct pairs", () => {
   assert.deepEqual(getDispatch("2026-11-22"), getDispatch("2026-11-22"));
-  const seen = new Set(), start = Date.UTC(2026, 10, 11);
+  // The launch calendar has its own dedicated tests. Preserve full-cycle coverage.
+  const seen = new Set(), start = Date.UTC(2026, 11, 17);
   for (let i = 0; i < QUESTS.length * OMENS.length; i++) {
     const d = getDispatch(new Date(start + i * 86400000).toISOString().slice(0, 10));
     seen.add(d.id + ":" + d.omen.id);
