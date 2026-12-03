@@ -4,7 +4,7 @@ import { getDispatch, pacificDayKey } from "../../public/story.js";
 
 function refreshPreview() {
   const today = pacificDayKey();
-  const stored = context.postData?.dayKey;
+  const stored = context?.postData?.dayKey;
   const key = typeof stored === "string" && /^\d{4}-\d{2}-\d{2}$/.test(stored) && Number.isFinite(Date.parse(stored)) && new Date(stored).toISOString().slice(0,10) === stored && stored <= today ? stored : today;
   const quest = getDispatch(key);
   const backdrop=document.getElementById("splash-landscape");
