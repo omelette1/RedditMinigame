@@ -29,7 +29,8 @@
     "node": ">=24"
   },
   "overrides": {
-    "isomorphic-git": "1.38.6",
-    "tmp": "0.2.7"
+    "isomorphic-git": "1.38.8",
+    "tmp": "0.2.7",
+    "ws": "8.23.0"
   }
 }
