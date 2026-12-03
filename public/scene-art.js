@@ -69,9 +69,10 @@ export function illustrate(id, stage=3){
 // Prefer a specific painted scene, then the quest's establishing painting.
 // Missing optional files never leave a broken image or block the game.
 export const artSlug=value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const artDirectory=new URL("./art/",import.meta.url);
 const absentPaintings=new Set();
 export function mountPainting(parent,vector,id,keys,before=null){
-  const candidates=[...new Set([...keys,"cover"])].map(key=>"./art/"+artSlug(id)+"/"+artSlug(key)+".webp");
+  const candidates=[...new Set([...keys,"cover"])].map(key=>new URL(artSlug(id)+"/"+artSlug(key)+".webp",artDirectory).href);
   const img=document.createElement("img");
   img.className="scene-painting";
   img.alt="";

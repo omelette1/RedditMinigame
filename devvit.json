@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "unreliable-map",
+  "name": "the-unreliable-map",
   "post": {
     "dir": "public",
     "entrypoints": {
@@ -67,5 +67,8 @@
         "cron": "*/15 * * * *"
       }
     }
+  },
+  "dev": {
+    "subreddit": "the_unreliable_ma_dev"
   }
 }
